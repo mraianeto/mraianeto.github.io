@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""Builds the PDF CV (assets/pdf/cv.pdf) from the same data as the cv page (assets/json/cv.json).
+
+    python3 tools/make_cv_pdf.py            writes assets/pdf/cv.pdf
+    python3 tools/make_cv_pdf.py --tex      also keeps the generated cv.tex next to the build files
+
+Needs xelatex (TeX Live) and the Lato font (/usr/share/fonts/truetype/lato). The icon fonts
+(Academicons 1.9.4 and Font Awesome 6.5.2 Free, the versions the site loads) are downloaded once
+into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../resources/cv/build/.
+
+The colours are matplotlib's "plasma" colormap, the usual one for GRMHD density and image maps.
+Sections appear in PDF_ORDER (the order of the original PDF CV); the web page keeps the JSON order.
+Strings in cv.json may contain the HTML the page uses (<a>, <em>, <b>, <u>, <br>, academicon <i>):
+they are converted to LaTeX here.
+"""
+import datetime
+import html.parser
+import json
+import re
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SITE = "https://mraianeto.github.io"
+DATA = REPO / "assets/json/cv.json"
+OUT = REPO / "assets/pdf/cv.pdf"
+WORK = REPO.parent / "resources/cv"
+FONTS = WORK / "fonts"
+BUILD = WORK / "build"
+LATO = Path("/usr/share/fonts/truetype/lato")
+
+FONT_URLS = {
+    "academicons.ttf": "https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.4/fonts/academicons.ttf",
+    "fa-solid-900.ttf": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/webfonts/fa-solid-900.ttf",
+    "fa-brands-400.ttf": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/webfonts/fa-brands-400.ttf",
+}
+
+PDF_ORDER = [
+    "Education",
+    "Teaching Experience",
+    "Publications",
+    "Funding",
+    "Research Projects",
+    "Research Presentations and Scientific Events",
+    "Distinguished Courses",
+    "Advanced Courses",
+    "Schools and Internships",
+    "Miscellanea",
+    "Scientific Societies",
+]
+
+# Sections set one entry per line (title — place · details), like the lists of the original PDF.
+COMPACT = {
+    "Teaching Experience",
+    "Funding",
+    "Research Presentations and Scientific Events",
+    "Distinguished Courses",
+    "Advanced Courses",
+    "Schools and Internships",
+    "Miscellanea",
+}
+
+# matplotlib plasma at 0, 0.1, ..., 1
+PLASMA = ["0D0887", "41049D", "6A00A8", "8F0DA4", "B12A90", "CC4778", "E16462", "F2844B", "FCA636", "FCCE25", "F0F921"]
+
+ICONS = {  # academicon class -> LaTeX macro
+    "ai-orcid": r"\aiorcid",
+    "ai-lattes": r"\ailattes",
+    "ai-google-scholar": r"\aischolar",
+}
+
+
+# ------------------------------------------------------------------ text
+
+def esc(s):
+    """Escape LaTeX special characters in plain text."""
+    out = []
+    for ch in s:
+        if ch in "&%$#_{}":
+            out.append("\\" + ch)
+        elif ch == "~":
+            out.append(r"\textasciitilde{}")
+        elif ch == "^":
+            out.append(r"\textasciicircum{}")
+        elif ch == "\\":
+            out.append(r"\textbackslash{}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def esc_url(url):
+    if url.startswith("/"):
+        url = SITE + url
+    return url.replace("\\", "/").replace("#", r"\#").replace("%", r"\%")
+
+
+class _HtmlToLatex(html.parser.HTMLParser):
+    """The small HTML subset of cv.json -> LaTeX."""
+
+    WRAP = {"em": (r"\emph{", "}"), "i": (r"\emph{", "}"), "b": (r"\textbf{", "}"), "strong": (r"\textbf{", "}"), "u": (r"\cvself{", "}")}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.out = []
+        self.stack = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "br":
+            self.out.append(r"\newline ")
+            return
+        if tag == "i" and "ai" in a.get("class", "").split():
+            icon = next((ICONS[c] for c in a["class"].split() if c in ICONS), "")
+            self.out.append(icon)
+            self.stack.append(("icon", None, None))
+            return
+        if tag == "a":
+            href = a.get("href", "")
+            self.stack.append(("a", len(self.out), href))
+            return
+        if tag in self.WRAP:
+            self.out.append(self.WRAP[tag][0])
+            self.stack.append((tag, None, None))
+            return
+        self.stack.append((tag, None, None))
+
+    def handle_endtag(self, tag):
+        if tag == "br":
+            return
+        while self.stack:
+            name, start, href = self.stack.pop()
+            if name == "a":
+                inner = "".join(self.out[start:])
+                del self.out[start:]
+                if inner.startswith("\\ai"):  # profile icon link
+                    self.out.append(r"\cvid{%s}{%s}" % (esc_url(href), inner))
+                else:
+                    self.out.append(r"\href{%s}{%s}" % (esc_url(href), inner))
+            elif name in self.WRAP:
+                self.out.append(self.WRAP[name][1])
+            if name == tag or (tag == "i" and name == "icon"):
+                break
+
+    def handle_data(self, data):
+        self.out.append(esc(data))
+
+
+def tex(s):
+    if not s:
+        return ""
+    parser = _HtmlToLatex()
+    parser.feed(s)
+    parser.close()
+    text = "".join(parser.out)
+    # a person's icons follow the name after a normal space: keep them on the same line
+    return re.sub(r" (?=\\cvid)", "~", text)
+
+
+# --------------------------------------------------------------- sections
+
+def items_tex(items):
+    rows = []
+    for item in items:
+        if isinstance(item, dict) and item.get("contents"):
+            sub = "\n".join(r"\item %s" % tex(c) for c in item["contents"])
+            rows.append(r"\item %s" % tex(item["title"]) + "\n" + r"\begin{cvenum}" + "\n" + sub + "\n" + r"\end{cvenum}")
+        else:
+            rows.append(r"\item %s" % tex(item))
+    return r"\begin{cvitems}" + "\n" + "\n".join(rows) + "\n" + r"\end{cvitems}"
+
+
+def inline_items(items):
+    """Descriptions on one line, for compact sections: "a · b · Lectures given: (1) x; (2) y"."""
+    out = []
+    for item in items:
+        if isinstance(item, dict) and item.get("contents"):
+            out.append(tex(item["title"]) + " " + "; ".join(r"\textcolor{pl4}{(%d)}~%s" % (k, tex(c)) for k, c in enumerate(item["contents"], 1)))
+        else:
+            out.append(tex(item))
+    return r" \cvdot{} ".join(out)
+
+
+def place_tex(c):
+    place = r" \cvdot{} ".join(tex(c[k]) for k in ("institution", "department") if c.get(k))
+    if c.get("location"):
+        place += (r" \cvdot{} " if place else "") + r"\cvloc{%s}" % esc(c["location"])
+    return place
+
+
+def entry_lines(c, compact=False):
+    """Rough height of an entry in lines (for \\Needspace: entries and headings do not split from what follows)."""
+    if compact:
+        return 2
+    return 1 + bool(place_tex(c)) + -(-len(c.get("maindescription", "")) // 100) + len(c.get("description", [])) + bool(c.get("linkitems"))
+
+
+def entry_tex(c, compact=False):
+    label = r"\cvdate{%s}" % esc(c["year"]) if c.get("year") else ""
+    if compact:
+        line = r"\textbf{%s}" % tex(c.get("title", ""))
+        place = place_tex(c)
+        if place:
+            line += r" \textcolor{muted}{\,—\, %s}" % place
+        details = inline_items(c.get("description", []) + c.get("items", []))
+        if c.get("maindescription"):
+            details = tex(c["maindescription"]) + (r" \cvdot{} " + details if details else "")
+        if details:
+            line += r" \cvdot{} " + details
+        return r"\item[%s] \cvcompact{%s}" % (label, line)
+    lines = entry_lines(c)
+    parts = []
+    if c.get("title"):
+        parts.append(r"\cvtitle{%s}" % tex(c["title"]))
+    place = place_tex(c)
+    if place:
+        parts.append(r"\cvplace{%s}" % place)
+    if c.get("maindescription"):
+        parts.append(r"\cvtext{%s}" % tex(c["maindescription"]))
+    if c.get("description"):
+        parts.append(items_tex(c["description"]))
+    if c.get("items"):
+        parts.append(items_tex(c["items"]))
+    if c.get("linkitems"):
+        parts.append(r"\cvlinks{%s}" % r"\,".join(r"\cvlink{%s}{%s}" % (esc_url(l["link"]), esc(l["linkname"])) for l in c["linkitems"] if l.get("link")))
+    return r"\Needspace{%d\baselineskip}" % min(lines + 1, 10) + "\n" + r"\item[%s]" % label + "\n" + "\n".join(parts)
+
+
+def section_tex(section):
+    contents = section.get("contents", [])
+    compact = section["title"] in COMPACT
+
+    def need_after(k):  # lines of the first entry at or after position k
+        nxt = next((c for c in contents[k:] if isinstance(c, dict) and not c.get("subheading")), None)
+        return entry_lines(nxt, compact) if nxt else 1
+
+    lines = [r"\Needspace{%d\baselineskip}" % (need_after(0) + 4 + 2 * bool(section.get("intro"))), r"\cvsection{%s}" % esc(section["title"])]
+    if section.get("intro"):
+        lines.append(r"\cvintro{%s}" % tex(section["intro"]))
+    if section["type"] == "list":
+        lines.append(r"\begin{cvplainlist}" + "".join(r"\item %s" % tex(c) for c in section["contents"]) + r"\end{cvplainlist}")
+        return "\n".join(lines)
+    open_list = False
+    for k, c in enumerate(contents):
+        if c.get("subheading"):
+            if open_list:
+                lines.append(r"\end{cventries}")
+                open_list = False
+            lines.append(r"\Needspace{%d\baselineskip}" % (need_after(k + 1) + 2))
+            lines.append(r"\cvsub{%s}" % tex(c["subheading"]))
+            continue
+        if not open_list:
+            lines.append(r"\begin{cventries}" if not compact else r"\begin{cventries}[compact]")
+            open_list = True
+        lines.append(entry_tex(c, compact))
+    if open_list:
+        lines.append(r"\end{cventries}")
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------ header
+
+def header_tex(info):
+    get = {c["name"]: c for c in info["contents"]}
+    name = get["Full Name"]["value"]
+    first, _, rest = name.partition(" ")
+    position = get["Position"]["value"]
+    affiliation = tex(get["Affiliation"]["value"]).replace(r"\newline ", r" \quad\textbullet\quad ")
+    emails = re.findall(r'href="mailto:([^"]+)"', get["Email"]["value"])
+    links = {l["name"]: l["link"] for l in get["Profiles"]["links"]}
+    orcid_id = links["ORCID"].rstrip("/").rsplit("/", 1)[-1]
+    github_user = links["GitHub"].rstrip("/").rsplit("/", 1)[-1]
+    row1 = [
+        r"\cvcontact{\falocation}{}{%s}" % esc(get["Location"]["value"]),
+        *[r"\cvcontact{\faenvelope}{mailto:%s}{%s}" % (e, esc(e)) for e in emails],
+        r"\cvcontact{\faglobe}{%s}{%s}" % (SITE, esc(SITE.split("//", 1)[1])),
+    ]
+    row2 = [
+        r"\cvcontact{\aiorcid}{%s}{ORCID %s}" % (esc_url(links["ORCID"]), esc(orcid_id)),
+        r"\cvcontact{\ailattes}{%s}{Lattes}" % esc_url(links["Lattes"]),
+        r"\cvcontact{\aischolar}{%s}{Google Scholar}" % esc_url(links["Google Scholar"]),
+        r"\cvcontact{\fagithub}{%s}{GitHub %s}" % (esc_url(links["GitHub"]), esc(github_user)),
+    ]
+    return (
+        r"\cvheader{%s}{%s}{%s}" % (esc(first), esc(rest), esc(position)) + "\n"
+        + r"\cvaffiliation{%s}" % affiliation + "\n"
+        + r"\cvcontacts{%s}" % r"\cvsep ".join(row1) + "\n"
+        + r"\cvcontacts{%s}" % r"\cvsep ".join(row2)
+    )
+
+
+PREAMBLE = r"""
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,left=1.7cm,right=1.7cm,top=1.6cm,bottom=2.0cm,footskip=1.0cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Lato-Regular.ttf}[Path=@LATO@/, BoldFont=Lato-Bold.ttf, ItalicFont=Lato-Italic.ttf, BoldItalicFont=Lato-BoldItalic.ttf]
+\newfontfamily\aifont{academicons.ttf}[Path=@FONTS@/]
+\newfontfamily\fasolid{fa-solid-900.ttf}[Path=@FONTS@/]
+\newfontfamily\fabrands{fa-brands-400.ttf}[Path=@FONTS@/]
+\usepackage{xcolor,tikz,enumitem,fancyhdr,lastpage,needspace,microtype,ragged2e}
+\usetikzlibrary{calc}
+
+% ---- plasma colormap
+@COLORS@
+\colorlet{ink}{pl0!35!black}
+\definecolor{muted}{HTML}{5C5872}
+\colorlet{rulecol}{pl2!18}
+\pgfdeclarehorizontalshading{plasma}{100bp}{@STOPS@}
+\pgfdeclarehorizontalshading{plasmaband}{100bp}{color(0bp)=(pl0); color(45bp)=(pl2); color(80bp)=(pl4); color(100bp)=(pl5)}
+\pgfdeclareverticalshading{plasmabar}{100bp}{color(0bp)=(pl8); color(50bp)=(pl4); color(100bp)=(pl0)}
+
+\usepackage[colorlinks,urlcolor=pl2,linkcolor=pl2,pdfusetitle]{hyperref}
+\hypersetup{
+  pdftitle={Curriculum Vitae — @NAME@},
+  pdfauthor={@NAME@},
+  pdfsubject={Curriculum vitae},
+  pdfkeywords={black holes, GRMHD, accretion disks, relativistic jets, Penrose process, general relativity},
+  pdfcreator={tools/make\textunderscore cv\textunderscore pdf.py (XeLaTeX), @SITE@},
+}
+
+% ---- icons
+\newcommand\aiorcid{{\aifont\char"E9D9}}
+\newcommand\ailattes{{\aifont\char"E9B3}}
+\newcommand\aischolar{{\aifont\char"E9D4}}
+\newcommand\faenvelope{{\fasolid\char"F0E0}}
+\newcommand\faglobe{{\fasolid\char"F0AC}}
+\newcommand\falocation{{\fasolid\char"F3C5}}
+\newcommand\fagithub{{\fabrands\char"F09B}}
+
+% ---- text styles
+\color{ink}
+\setlength\parindent{0pt}
+\setlength\emergencystretch{1.5em}
+\linespread{1.06}
+\newcommand\cvself[1]{\textbf{#1}}
+\newcommand\cvid[2]{\href{#1}{\textcolor{pl3}{\small #2}}}
+
+% ---- header (first page): plasma band with a black-hole ring on the right
+\newcommand\cvheader[3]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \coordinate (nw) at (current page.north west);
+    \coordinate (ne) at (current page.north east);
+    \begin{scope}
+      \clip (nw) rectangle ($(ne)+(0,-3.35cm)$);
+      \shade[shading=plasmaband] (nw) rectangle ($(ne)+(0,-3.35cm)$);
+      \coordinate (bh) at ($(ne)+(-2.9cm,-1.65cm)$);
+      \foreach \lw/\op in {26pt/0.10, 17pt/0.18, 10pt/0.35}{\draw[pl8, line width=\lw, opacity=\op] (bh) circle (1.08cm);}
+      \draw[pl8, line width=3.2pt] (bh) circle (1.08cm);
+      \draw[pl10, line width=4.5pt] ([shift={(110:1.08cm)}]bh) arc (110:250:1.08cm);
+      \draw[pl9, line width=2pt, opacity=.9] ([shift={(250:1.08cm)}]bh) arc (250:290:1.08cm);
+      \fill[pl0!55!black] (bh) circle (0.93cm);
+    \end{scope}
+    \shade[shading=plasma] ($(nw)+(0,-3.35cm)$) rectangle ($(ne)+(0,-3.47cm)$);
+    \node[anchor=south west, inner sep=0, text=white, font=\fontsize{27}{30}\selectfont]
+      at ($(nw)+(1.7cm,-1.75cm)$) {\textbf{#1} #2};
+    \node[anchor=north west, inner sep=0, text=white, font=\small, text width=14.6cm, align=left]
+      at ($(nw)+(1.72cm,-2.05cm)$) {#3};
+  \end{tikzpicture}\par
+  \vspace*{1.62cm}}
+\newcommand\cvaffiliation[1]{\leavevmode{\small\color{muted}#1\par}\vspace{3pt}}
+\newcommand\cvcontact[3]{\mbox{\textcolor{pl3}{#1}\,\ifx\relax#2\relax #3\else\href{#2}{#3}\fi}}
+\newcommand\cvsep{\hspace{0.9em plus 0.4em}}
+\newcommand\cvcontacts[1]{{\small\RaggedRight\cvnohyph #1\par}\vspace{1pt}}
+
+% ---- sections
+\newcommand\cvsection[1]{%
+  \par\addvspace{9pt}%
+  \noindent\raisebox{-0.5pt}{\tikz\shade[shading=plasmabar] (0,0) rectangle (3.4pt,11pt);}\hspace{7pt}%
+  {\large\bfseries\color{pl0}\addfontfeature{LetterSpace=6}\MakeUppercase{#1}}\hspace{9pt}%
+  {\color{rulecol}\leaders\hbox{\rule[0.32em]{1pt}{0.8pt}}\hfill}\par\nobreak\vspace{3pt}\nobreak}
+\newcommand\cvintro[1]{\leavevmode{\small\itshape\color{muted}#1\par}\nobreak\vspace{2pt}\nobreak}
+\newcommand\cvsub[1]{\par\addvspace{4pt}%
+  \leavevmode{\footnotesize\bfseries\color{pl4}\addfontfeature{LetterSpace=8}\MakeUppercase{#1}\par}\nobreak\vspace{2pt}\nobreak}
+
+% ---- entries: date column on the left, content on the right
+\newlength\cvdatewidth \setlength\cvdatewidth{2.15cm}
+\newcommand\cvdate[1]{\parbox[t]{\cvdatewidth}{\RaggedLeft\leavevmode\textcolor{pl4}{\small\bfseries #1}}}
+\newcommand\cvloc[1]{\mbox{\falocation\,#1}}
+\newcommand\cvdot{\textcolor{pl5}{·}}
+\newcommand\cvnohyph{\hyphenpenalty=10000\exhyphenpenalty=10000\tolerance=4000\emergencystretch=2em\relax}
+\newcommand\cvcompact[1]{{\small\RaggedRight\cvnohyph #1\par}}
+\newenvironment{cventries}[1][]{\begin{list}{}{%
+    \setlength\labelwidth{\cvdatewidth}\setlength\labelsep{0.42cm}%
+    \setlength\leftmargin{\dimexpr\cvdatewidth+0.42cm\relax}%
+    \ifx\relax#1\relax\setlength\itemsep{4.5pt}\else\setlength\itemsep{1.8pt}\fi
+    \setlength\topsep{1pt}\setlength\parsep{0pt}\setlength\partopsep{0pt}%
+    \renewcommand\makelabel[1]{##1}}}{\end{list}}
+\newcommand\cvtitle[1]{{\bfseries\RaggedRight\cvnohyph #1\par}}
+\newcommand\cvplace[1]{\leavevmode\textcolor{muted}{\small #1}\par}
+\newcommand\cvtext[1]{{\small #1}\par}
+\newcommand\cvbullet{\raisebox{0.28ex}{\tikz\fill[pl5] (0,0) circle (1.05pt);}}
+\newenvironment{cvitems}{\begin{itemize}[nosep,leftmargin=0.85em,labelsep=0.4em,label=\cvbullet,font=\small]\small}{\end{itemize}}
+\newenvironment{cvenum}{\begin{enumerate}[nosep,leftmargin=1.7em,label={\color{pl4}(\arabic*)}]}{\end{enumerate}}
+\newenvironment{cvplainlist}{\begin{itemize}[nosep,leftmargin=\dimexpr\cvdatewidth+0.42cm+0.85em\relax,labelsep=0.4em,label=\cvbullet]}{\end{itemize}}
+\newcommand\cvlink[2]{\tikz[baseline=(t.base)]\node[draw=pl3,rounded corners=2pt,inner xsep=3.2pt,inner ysep=1.6pt,
+  font=\scriptsize\bfseries](t){\href{#1}{\textcolor{pl3}{#2}}};}
+\newcommand\cvlinks[1]{\vspace{2.5pt}#1\par}
+
+% ---- footer
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand\headrulewidth{0pt}
+\fancyfoot[L]{\rlap{\raisebox{4ex}{\tikz\shade[shading=plasma] (0,0) rectangle (\textwidth,0.7pt);}}%
+  {\scriptsize\color{muted}@NAME@ \,·\, Curriculum Vitae \,·\, @DATE@ \,·\, \href{@SITE@/cv/}{@SITEHOST@/cv}}}
+\fancyfoot[R]{{\scriptsize\color{muted}\thepage\,/\,\pageref*{LastPage}}}
+"""
+
+
+def build_tex(cv):
+    by_title = {s["title"]: s for s in cv}
+    info = by_title["General Information"]
+    name = next(c["value"] for c in info["contents"] if c["name"] == "Full Name")
+    ordered = [by_title[t] for t in PDF_ORDER if t in by_title]
+    ordered += [s for s in cv if s["title"] not in PDF_ORDER and s["title"] != "General Information"]
+    colors = "\n".join(r"\definecolor{pl%d}{HTML}{%s}" % (k, c) for k, c in enumerate(PLASMA))
+    stops = "; ".join("color(%dbp)=(pl%d)" % (10 * k, k) for k in range(len(PLASMA)))
+    preamble = (
+        PREAMBLE.replace("@LATO@", str(LATO)).replace("@FONTS@", str(FONTS)).replace("@COLORS@", colors)
+        .replace("@STOPS@", stops).replace("@NAME@", esc(name)).replace("@SITEHOST@", SITE.split("//", 1)[1])
+        .replace("@SITE@", SITE).replace("@DATE@", datetime.date.today().strftime("%B %Y"))
+    )
+    body = [header_tex(info)] + [section_tex(s) for s in ordered]
+    return preamble + "\n\\begin{document}\n" + "\n\n".join(body) + "\n\\end{document}\n"
+
+
+def ensure_fonts():
+    FONTS.mkdir(parents=True, exist_ok=True)
+    for name, url in FONT_URLS.items():
+        target = FONTS / name
+        if not target.exists():
+            print(f"downloading {name}")
+            with urllib.request.urlopen(url, timeout=60) as response:
+                target.write_bytes(response.read())
+
+
+def main():
+    keep_tex = "--tex" in sys.argv[1:]
+    if not shutil.which("xelatex"):
+        sys.exit("xelatex not found (install TeX Live)")
+    ensure_fonts()
+    cv = json.loads(DATA.read_text())
+    BUILD.mkdir(parents=True, exist_ok=True)
+    (BUILD / "cv.tex").write_text(build_tex(cv))
+    for run in (1, 2):  # second run resolves the page count in the footer
+        result = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "cv.tex"], cwd=BUILD, capture_output=True, text=True)
+        if result.returncode != 0:
+            print(result.stdout[-4000:])
+            sys.exit(f"xelatex failed (run {run}); see {BUILD / 'cv.log'}")
+    log = (BUILD / "cv.log").read_text(errors="replace")
+    # The icon fonts have no space glyph; fontspec reports that when it loads them, which is harmless.
+    found = re.findall(r"Missing character: There is no (.+?) \((U\+[0-9A-F]+)\) in font \[([^\]]+)", log.replace("\n", ""))
+    missing = sorted({f"{ch} ({code})" for ch, code, font in found if not (code == "U+0020" and ("academicons" in font or "fa-" in font))})
+    if missing:
+        print("warning: characters missing from the fonts:", ", ".join(missing))
+    shutil.copyfile(BUILD / "cv.pdf", OUT)
+    print(f"wrote {OUT.relative_to(REPO)}" + (f" (LaTeX source: {BUILD / 'cv.tex'})" if keep_tex else ""))
+
+
+if __name__ == "__main__":
+    main()
