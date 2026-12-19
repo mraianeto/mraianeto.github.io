@@ -244,7 +244,8 @@
       .map(([label, file]) => ({ label: latexToText(label), href: url(file, PDF_DIR) }));
   }
 
-  // One "Slides" box per talk: version picker, PDF reader and download/open links for the chosen version.
+  // One "Slides" box per talk, closed until the "Slides" button is clicked (unless slides_open = {true}):
+  // PDF reader and download/open links, plus a version picker when the talk has several PDFs.
   function slidesHtml(entry, versions) {
     const open = isTrue(entry, "slides_open");
     const first = versions[0];
@@ -256,7 +257,7 @@
       )
       .join("");
     return `<div class="col-12 slides-box${open ? " open" : ""}" id="${esc(entry.key)}-slides">
-      <div class="slides-versions" role="group" aria-label="Version of the slides">${picker}</div>
+      ${versions.length > 1 ? `<div class="slides-versions" role="group" aria-label="Version of the slides">${picker}</div>` : ""}
       <div class="slides-viewer"><iframe title="Slides: ${title}" ${open ? "src" : "data-src"}="${esc(first.href)}#view=Fit&amp;zoom=page-fit"></iframe></div>
       <div class="slides-actions">
         <a class="btn btn-sm z-depth-0 slides-download" role="button" href="${esc(first.href)}" download><i class="fa-solid fa-download"></i> Download PDF</a>
