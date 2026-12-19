@@ -4,7 +4,7 @@
     python3 tools/make_cv_pdf.py            writes assets/pdf/cv.pdf
     python3 tools/make_cv_pdf.py --tex      also keeps the generated cv.tex next to the build files
 
-Needs xelatex (TeX Live) and the Lato font (/usr/share/fonts/truetype/lato). The icon fonts
+Needs xelatex (TeX Live), the Lato font (/usr/share/fonts/truetype/lato) and Pillow (for the photo). The icon fonts
 (Academicons 1.9.4 and Font Awesome 6.5.2 Free, the versions the site loads) are downloaded once
 into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../resources/cv/build/.
 
@@ -31,6 +31,8 @@ WORK = REPO.parent / "resources/cv"
 FONTS = WORK / "fonts"
 BUILD = WORK / "build"
 LATO = Path("/usr/share/fonts/truetype/lato")
+PHOTO = REPO / "assets/img/prof_pic.jpg"
+PHOTO_CROP = (50, 290, 770, 1190)  # left, top, right, bottom in pixels of the 800 x 1494 photo: the face, 4:5
 
 FONT_URLS = {
     "academicons.ttf": "https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.4/fonts/academicons.ttf",
@@ -193,8 +195,11 @@ def place_tex(c):
 
 def entry_lines(c, compact=False):
     """Rough height of an entry in lines (for \\Needspace: entries and headings do not split from what follows)."""
-    if compact:
-        return 2
+    if compact:  # one paragraph of about 100 characters per line
+        parts = [c.get(k, "") for k in ("title", "institution", "department", "location", "maindescription")]
+        for d in c.get("description", []) + c.get("items", []):
+            parts += [d.get("title", "")] + d.get("contents", []) if isinstance(d, dict) else [d]
+        return max(1, -(-len(re.sub(r"<[^>]+>", "", " ".join(parts))) // 100))
     return 1 + bool(place_tex(c)) + -(-len(c.get("maindescription", "")) // 100) + len(c.get("description", [])) + bool(c.get("linkitems"))
 
 
@@ -210,7 +215,7 @@ def entry_tex(c, compact=False):
             details = tex(c["maindescription"]) + (r" \cvdot{} " + details if details else "")
         if details:
             line += r" \cvdot{} " + details
-        return r"\item[%s] \cvcompact{%s}" % (label, line)
+        return r"\Needspace{%d\baselineskip}" % (entry_lines(c, True) + 1) + "\n" + r"\item[%s] \cvcompact{%s}" % (label, line)
     lines = entry_lines(c)
     parts = []
     if c.get("title"):
@@ -265,31 +270,38 @@ def section_tex(section):
 
 def header_tex(info):
     get = {c["name"]: c for c in info["contents"]}
-    name = get["Full Name"]["value"]
-    first, _, rest = name.partition(" ")
-    position = get["Position"]["value"]
-    affiliation = tex(get["Affiliation"]["value"]).replace(r"\newline ", r" \quad\textbullet\quad ")
+    first, _, rest = get["Full Name"]["value"].partition(" ")
+    positions = [esc(x) for x in get["Position"]["value"].split(" · ")]
+    affiliations = [r"\cvcontact{\fainstitution}{}{%s}" % tex(a) for a in get["Affiliation"]["value"].split("<br>")]
     emails = re.findall(r'href="mailto:([^"]+)"', get["Email"]["value"])
     links = {l["name"]: l["link"] for l in get["Profiles"]["links"]}
     orcid_id = links["ORCID"].rstrip("/").rsplit("/", 1)[-1]
     github_user = links["GitHub"].rstrip("/").rsplit("/", 1)[-1]
-    row1 = [
+    col1 = [
         r"\cvcontact{\falocation}{}{%s}" % esc(get["Location"]["value"]),
         *[r"\cvcontact{\faenvelope}{mailto:%s}{%s}" % (e, esc(e)) for e in emails],
         r"\cvcontact{\faglobe}{%s}{%s}" % (SITE, esc(SITE.split("//", 1)[1])),
     ]
-    row2 = [
+    col2 = [
         r"\cvcontact{\aiorcid}{%s}{ORCID %s}" % (esc_url(links["ORCID"]), esc(orcid_id)),
         r"\cvcontact{\ailattes}{%s}{Lattes}" % esc_url(links["Lattes"]),
         r"\cvcontact{\aischolar}{%s}{Google Scholar}" % esc_url(links["Google Scholar"]),
         r"\cvcontact{\fagithub}{%s}{GitHub %s}" % (esc_url(links["GitHub"]), esc(github_user)),
     ]
     return (
-        r"\cvheader{%s}{%s}{%s}" % (esc(first), esc(rest), esc(position)) + "\n"
-        + r"\cvaffiliation{%s}" % affiliation + "\n"
-        + r"\cvcontacts{%s}" % r"\cvsep ".join(row1) + "\n"
-        + r"\cvcontacts{%s}" % r"\cvsep ".join(row2)
+        r"\cvheader{%s}{%s}{%s}{%s}" % (esc(first), esc(rest), r"\\".join(positions), r"\\".join(affiliations)) + "\n"
+        + r"\cvinfo{%s}{%s}" % (r"\\".join(col1), r"\\".join(col2))
     )
+
+
+def make_photo():
+    """The profile photo of the site, cropped around the face (4:5) for the header."""
+    try:
+        from PIL import Image
+    except ImportError:
+        sys.exit("Pillow is needed for the photo (pip install pillow)")
+    with Image.open(PHOTO) as img:
+        img.convert("RGB").crop(PHOTO_CROP).resize((560, 700), Image.LANCZOS).save(BUILD / "photo.jpg", quality=90)
 
 
 PREAMBLE = r"""
@@ -300,7 +312,7 @@ PREAMBLE = r"""
 \newfontfamily\aifont{academicons.ttf}[Path=@FONTS@/]
 \newfontfamily\fasolid{fa-solid-900.ttf}[Path=@FONTS@/]
 \newfontfamily\fabrands{fa-brands-400.ttf}[Path=@FONTS@/]
-\usepackage{xcolor,tikz,enumitem,fancyhdr,lastpage,needspace,microtype,ragged2e}
+\usepackage{graphicx,xcolor,tikz,enumitem,fancyhdr,lastpage,needspace,microtype,ragged2e}
 \usetikzlibrary{calc}
 
 % ---- plasma colormap
@@ -309,7 +321,6 @@ PREAMBLE = r"""
 \definecolor{muted}{HTML}{5C5872}
 \colorlet{rulecol}{pl2!18}
 \pgfdeclarehorizontalshading{plasma}{100bp}{@STOPS@}
-\pgfdeclarehorizontalshading{plasmaband}{100bp}{color(0bp)=(pl0); color(45bp)=(pl2); color(80bp)=(pl4); color(100bp)=(pl5)}
 \pgfdeclareverticalshading{plasmabar}{100bp}{color(0bp)=(pl8); color(50bp)=(pl4); color(100bp)=(pl0)}
 
 \usepackage[colorlinks,urlcolor=pl2,linkcolor=pl2,pdfusetitle]{hyperref}
@@ -328,46 +339,47 @@ PREAMBLE = r"""
 \newcommand\faenvelope{{\fasolid\char"F0E0}}
 \newcommand\faglobe{{\fasolid\char"F0AC}}
 \newcommand\falocation{{\fasolid\char"F3C5}}
+\newcommand\fainstitution{{\fasolid\char"F19C}}
 \newcommand\fagithub{{\fabrands\char"F09B}}
 
 % ---- text styles
 \color{ink}
 \setlength\parindent{0pt}
 \setlength\emergencystretch{1.5em}
-\linespread{1.06}
+\linespread{1.03}
 \newcommand\cvself[1]{\textbf{#1}}
 \newcommand\cvid[2]{\href{#1}{\textcolor{pl3}{\small #2}}}
 
-% ---- header (first page): plasma band with a black-hole ring on the right
-\newcommand\cvheader[3]{%
+% ---- header (first page): name, a short plasma strip, position and affiliations; the photo on the right
+\newlength\cvphotow \setlength\cvphotow{3.4cm}
+\newlength\cvphotoh \setlength\cvphotoh{4.25cm}
+\newcommand\cvheader[4]{%
   \begin{tikzpicture}[remember picture,overlay]
-    \coordinate (nw) at (current page.north west);
-    \coordinate (ne) at (current page.north east);
+    \coordinate (ph) at ($(current page.north east)+(-1.7cm,-1.55cm)$);
     \begin{scope}
-      \clip (nw) rectangle ($(ne)+(0,-3.35cm)$);
-      \shade[shading=plasmaband] (nw) rectangle ($(ne)+(0,-3.35cm)$);
-      \coordinate (bh) at ($(ne)+(-2.9cm,-1.65cm)$);
-      \foreach \lw/\op in {26pt/0.10, 17pt/0.18, 10pt/0.35}{\draw[pl8, line width=\lw, opacity=\op] (bh) circle (1.08cm);}
-      \draw[pl8, line width=3.2pt] (bh) circle (1.08cm);
-      \draw[pl10, line width=4.5pt] ([shift={(110:1.08cm)}]bh) arc (110:250:1.08cm);
-      \draw[pl9, line width=2pt, opacity=.9] ([shift={(250:1.08cm)}]bh) arc (250:290:1.08cm);
-      \fill[pl0!55!black] (bh) circle (0.93cm);
+      \clip[rounded corners=10pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
+      \node[anchor=north east,inner sep=0] at (ph) {\includegraphics[width=\cvphotow,height=\cvphotoh]{photo.jpg}};
     \end{scope}
-    \shade[shading=plasma] ($(nw)+(0,-3.35cm)$) rectangle ($(ne)+(0,-3.47cm)$);
-    \node[anchor=south west, inner sep=0, text=white, font=\fontsize{27}{30}\selectfont]
-      at ($(nw)+(1.7cm,-1.75cm)$) {\textbf{#1} #2};
-    \node[anchor=north west, inner sep=0, text=white, font=\small, text width=14.6cm, align=left]
-      at ($(nw)+(1.72cm,-2.05cm)$) {#3};
-  \end{tikzpicture}\par
-  \vspace*{1.62cm}}
-\newcommand\cvaffiliation[1]{\leavevmode{\small\color{muted}#1\par}\vspace{3pt}}
-\newcommand\cvcontact[3]{\mbox{\textcolor{pl3}{#1}\,\ifx\relax#2\relax #3\else\href{#2}{#3}\fi}}
-\newcommand\cvsep{\hspace{0.9em plus 0.4em}}
-\newcommand\cvcontacts[1]{{\small\RaggedRight\cvnohyph #1\par}\vspace{1pt}}
+    \draw[pl2!40, line width=0.9pt, rounded corners=10pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
+  \end{tikzpicture}%
+  \begin{minipage}[t]{\dimexpr\textwidth-\cvphotow-0.8cm\relax}
+    {\color{pl0}\fontsize{29}{32}\selectfont\textbf{#1} #2\par}
+    \vspace{7pt}
+    \tikz\shade[shading=plasma, rounded corners=1pt] (0,0) rectangle (4.2cm,2.4pt);\par
+    \vspace{8pt}
+    {\fontsize{12.5}{16.5}\selectfont #3\par}
+    \vspace{7pt}
+    {\fontsize{10.5}{14.5}\selectfont\color{muted}#4\par}
+  \end{minipage}\par}
+\newcommand\cvcontact[3]{\mbox{\makebox[1.35em][l]{\textcolor{pl3}{#1}}\ifx\relax#2\relax #3\else\href{#2}{#3}\fi}}
+\newcommand\cvinfo[2]{\par\vspace{12pt}%
+  {\fontsize{10.5}{15.5}\selectfont\noindent
+   \begin{minipage}[t]{0.5\textwidth}#1\end{minipage}%
+   \begin{minipage}[t]{0.5\textwidth}#2\end{minipage}\par}\vspace{4pt}}
 
 % ---- sections
 \newcommand\cvsection[1]{%
-  \par\addvspace{9pt}%
+  \par\addvspace{8pt}%
   \noindent\raisebox{-0.5pt}{\tikz\shade[shading=plasmabar] (0,0) rectangle (3.4pt,11pt);}\hspace{7pt}%
   {\large\bfseries\color{pl0}\addfontfeature{LetterSpace=6}\MakeUppercase{#1}}\hspace{9pt}%
   {\color{rulecol}\leaders\hbox{\rule[0.32em]{1pt}{0.8pt}}\hfill}\par\nobreak\vspace{3pt}\nobreak}
@@ -385,7 +397,7 @@ PREAMBLE = r"""
 \newenvironment{cventries}[1][]{\begin{list}{}{%
     \setlength\labelwidth{\cvdatewidth}\setlength\labelsep{0.42cm}%
     \setlength\leftmargin{\dimexpr\cvdatewidth+0.42cm\relax}%
-    \ifx\relax#1\relax\setlength\itemsep{4.5pt}\else\setlength\itemsep{1.8pt}\fi
+    \ifx\relax#1\relax\setlength\itemsep{4pt}\else\setlength\itemsep{1.5pt}\fi
     \setlength\topsep{1pt}\setlength\parsep{0pt}\setlength\partopsep{0pt}%
     \renewcommand\makelabel[1]{##1}}}{\end{list}}
 \newcommand\cvtitle[1]{{\bfseries\RaggedRight\cvnohyph #1\par}}
@@ -443,6 +455,7 @@ def main():
     ensure_fonts()
     cv = json.loads(DATA.read_text())
     BUILD.mkdir(parents=True, exist_ok=True)
+    make_photo()
     (BUILD / "cv.tex").write_text(build_tex(cv))
     for run in (1, 2):  # second run resolves the page count in the footer
         result = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "cv.tex"], cwd=BUILD, capture_output=True, text=True)
