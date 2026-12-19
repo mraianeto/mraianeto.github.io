@@ -48,7 +48,7 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   The seminar currently shows only the 60-page deck, `slides/relativistic-disks-full-v2.pdf`, compiled from
   `~/Desktop/AccretionDisksRadiativePresentation/presentation/00sstyle/00style_ipole/presentation_00style_white_ipole_v2.pdf`.
 - **CV:** edit `assets/json/cv.json`, and replace `assets/pdf/cv.pdf` with the new PDF. Section types are `map`, `time_table`, `list` and `nested_list` (as in al-folio); strings may contain HTML. JSON does not allow trailing commas.
-- **Bio, photo, links:** in `index.html`. The navbar and footer are repeated in each page, so a new menu item has to be added to all five HTML files.
+- **Bio, photo, links:** in `index.html`. The navbar is repeated in each page (there is no footer), so a new menu item has to be added to all five HTML files.
 - **Colours:** the `:root` (light) and `html[data-theme="dark"]` blocks at the top of `assets/css/main.css`. Both themes use al-folio's cyan `#2698ba` as the accent colour.
 
 - **After changing any CSS or JS file:** bump the `?v=...` tag on its `<link>`/`<script>` in all five
