@@ -356,6 +356,11 @@ html[data-theme="dark"] table {
   text-align: left;
 }
 
+/* a gap between items, so a wrapped line reads as part of its item */
+.profile .more-info p + p {
+  margin-top: 0.4rem;
+}
+
 .profile.float-right {
   margin-left: 1rem;
 }
