@@ -29,6 +29,7 @@
     "title": "Education",
     "type": "time_table",
     "contents": [
+      {"subheading": "Academic"},
       {
         "title": "Master in Theoretical Physics",
         "institution": "Federal University of ABC (UFABC), São Paulo, Brazil",
@@ -50,19 +51,21 @@
         ]
       },
       {
-        "title": "Specialization in Didactic-Pedagogical Processes for Distance Learning Courses",
-        "institution": "Virtual University of the State of São Paulo (UNIVESP), São Paulo, Brazil",
-        "year": "2025 – present"
-      },
-      {
         "title": "Bachelor in Physics",
         "institution": "Federal University of São Carlos (UFSCar), São Carlos, Brazil",
         "department": "Department of Physics",
         "year": "2025",
+        "completed": true,
         "description": [
           "Advisor: Prof. Raphael Santarelli <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-3742-8153\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Raphael Santarelli\"><i class=\"ai ai-orcid\"></i></a>",
           "Monography: <em>Classical and Quantum Aspects of Black Holes</em>"
         ]
+      },
+      {"subheading": "Pedagogical"},
+      {
+        "title": "Specialization in Didactic-Pedagogical Processes for Distance Learning Courses",
+        "institution": "Virtual University of the State of São Paulo (UNIVESP), São Paulo, Brazil",
+        "year": "2025 – present"
       }
     ]
   },
@@ -391,27 +394,6 @@
     ]
   },
   {
-    "title": "Funding",
-    "type": "time_table",
-    "contents": [
-      {"subheading": "During the master’s"},
-      {"title": "Student-Facilitator Grant", "institution": "Virtual University of the State of São Paulo (UNIVESP)", "year": "2025 – present"},
-      {"subheading": "During undergraduate studies"},
-      {
-        "title": "Scientific Initiation Grant",
-        "institution": "National Council for Scientific and Technological Development (CNPq)",
-        "year": "2019 – 2024",
-        "description": ["Project: Introduction to Black Hole Physics and to Some Exotic Solutions of General Relativity"]
-      },
-      {
-        "title": "Scientific Initiation Grant",
-        "institution": "National Council for Scientific and Technological Development (CNPq)",
-        "year": "2014 – 2016",
-        "description": ["Project: Observation and Data Collection of Gravitational Lenses using the Itapetinga Radio Telescope"]
-      }
-    ]
-  },
-  {
     "title": "Teaching Experience",
     "type": "time_table",
     "contents": [
@@ -434,7 +416,7 @@
           "Professor: Paulo Daniel Emmel <a class=\"cv-id\" href=\"http://lattes.cnpq.br/3243982487562261\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Paulo Daniel Emmel\"><i class=\"ai ai-lattes\"></i></a>"
         ]
       },
-      {"subheading": "Unofficial (substitute teaching), Cruzeiro do Sul University"},
+      {"subheading": "Cruzeiro do Sul University"},
       {
         "title": "Lectures to engineering students: Probability and Statistics",
         "year": "2026/2",
@@ -472,6 +454,27 @@
             ]
           }
         ]
+      }
+    ]
+  },
+  {
+    "title": "Funding",
+    "type": "time_table",
+    "contents": [
+      {"subheading": "During the master’s"},
+      {"title": "Student-Facilitator Grant", "institution": "Virtual University of the State of São Paulo (UNIVESP)", "year": "2025 – present"},
+      {"subheading": "During undergraduate studies"},
+      {
+        "title": "Scientific Initiation Grant",
+        "institution": "National Council for Scientific and Technological Development (CNPq)",
+        "year": "2019 – 2024",
+        "description": ["Project: Introduction to Black Hole Physics and to Some Exotic Solutions of General Relativity"]
+      },
+      {
+        "title": "Scientific Initiation Grant",
+        "institution": "National Council for Scientific and Technological Development (CNPq)",
+        "year": "2014 – 2016",
+        "description": ["Project: Observation and Data Collection of Gravitational Lenses using the Itapetinga Radio Telescope"]
       }
     ]
   },

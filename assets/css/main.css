@@ -10,7 +10,8 @@
  * is provided "as is", without warranty of any kind.
  *
  * Sections: themes · layout · typography · navbar · profile · news · social ·
- * footer · publications · cv · code · kerr geodesics widget · phones and tablets.
+ * footer · publications · cv · cv pdf on the page · code · kerr geodesics widget ·
+ * phones and tablets.
  ******************************************************************************/
 
 /* ---------------------------------------------------------------------------
@@ -747,6 +748,61 @@ footer.fixed-bottom a:hover {
   color: var(--global-theme-color);
 }
 
+/* A finished degree ("completed": true): a bar tinted with the purple of the plasma colormap,
+   a graduation-cap icon, the year, and the title in a plasma gradient (as in the PDF). */
+.cv .cv-completed-bar {
+  align-items: center;
+  margin-bottom: 0.6rem;
+  padding: 0.5rem 0;
+  border-radius: 0.4rem;
+  background-color: rgba(106, 0, 168, 0.07);
+}
+
+html[data-theme="dark"] .cv .cv-completed-bar {
+  background-color: rgba(177, 42, 144, 0.16);
+}
+
+.cv .cv-completed-bar .title {
+  margin: 0;
+}
+
+.cv .cv-completed-year {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.cv .cv-completed-icon {
+  font-size: 1rem;
+  color: #8f0da4;
+}
+
+html[data-theme="dark"] .cv .cv-completed-icon {
+  color: #e16462;
+}
+
+.cv .card .list-group-item.cv-completed .badge {
+  color: #ffffff !important;
+  background-color: #6a00a8 !important;
+}
+
+html[data-theme="dark"] .cv .card .list-group-item.cv-completed .badge {
+  background-color: #8f0da4 !important;
+}
+
+.cv .cv-gradient-text {
+  background-image: linear-gradient(90deg, #0d0887, #6a00a8 35%, #b12a90 70%, #d5536f);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+html[data-theme="dark"] .cv .cv-gradient-text {
+  background-image: linear-gradient(90deg, #cc4778, #f2844b 40%, #fca636 70%, #f0f921);
+}
+
 table.table-cv {
   background-color: transparent !important;
 }
@@ -824,6 +880,212 @@ a.anchor {
   position: relative;
   top: -50px;
   visibility: hidden;
+}
+
+/* ---------------------------------------------------------------------------
+ * CV PDF on the page (assets/js/cv-pdf.js): "View the CV here" and "Download PDF"
+ * buttons, and the box with the PDF (the browser's reader, or pages drawn by PDF.js)
+ * ------------------------------------------------------------------------- */
+
+.cv-pdf {
+  margin: -1rem 0 2rem;
+}
+
+.cv-pdf-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cv-pdf-view,
+a.cv-pdf-download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.6rem 1.3rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease, background-color 0.15s ease;
+}
+
+.cv-pdf-view {
+  color: #ffffff;
+  border: 0;
+  background-image: linear-gradient(90deg, #0d0887, #6a00a8 45%, #b12a90 80%, #cc4778);
+  box-shadow: 0 3px 10px rgba(106, 0, 168, 0.35);
+}
+
+.cv-pdf-view span {
+  color: inherit; /* the theme colours every span with the text colour */
+}
+
+.cv-pdf-view:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+  box-shadow: 0 5px 14px rgba(106, 0, 168, 0.45);
+}
+
+.cv-pdf-view.open {
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+a.cv-pdf-download {
+  color: var(--global-text-color);
+  background-color: transparent;
+  border: 1.5px solid rgba(106, 0, 168, 0.55);
+}
+
+html[data-theme="dark"] a.cv-pdf-download {
+  border-color: rgba(204, 71, 120, 0.75);
+}
+
+a.cv-pdf-download:hover {
+  color: var(--global-text-color);
+  text-decoration: none;
+  background-color: rgba(106, 0, 168, 0.08);
+}
+
+html[data-theme="dark"] a.cv-pdf-download:hover {
+  background-color: rgba(204, 71, 120, 0.14);
+}
+
+.cv-pdf-view:focus-visible,
+a.cv-pdf-download:focus-visible,
+.cv-pdf-actions a:focus-visible,
+.cv-pdf-close:focus-visible,
+.cv-pdf-page a:focus-visible {
+  outline: 2px solid var(--global-theme-color);
+  outline-offset: 2px;
+}
+
+.cv-pdf-box {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--global-divider-color);
+  border-radius: 0.5rem;
+  background-color: var(--global-card-bg-color);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.cv-pdf-box[hidden] {
+  display: none;
+}
+
+.cv-pdf-native iframe {
+  display: block;
+  width: 100%;
+  height: 80vh;
+  min-height: 480px;
+  border: 0;
+  border-radius: 0.35rem;
+}
+
+.cv-pdf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cv-pdf-page {
+  position: relative;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
+.cv-pdf-page canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cv-pdf-page a {
+  position: absolute;
+  display: block;
+  border-radius: 2px;
+}
+
+.cv-pdf-page a:hover {
+  background-color: rgba(38, 152, 186, 0.15);
+  text-decoration: none;
+}
+
+.cv-pdf-status {
+  margin: 1rem 0;
+  text-align: center;
+  font-size: 0.9rem;
+  color: var(--global-text-color-light);
+}
+
+.cv-pdf-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.15em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: cv-pdf-spin 0.8s linear infinite;
+}
+
+@keyframes cv-pdf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cv-pdf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.cv-pdf-actions a,
+.cv-pdf-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.3rem 0.9rem;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--global-text-color);
+  background: transparent;
+  border: 1px solid var(--global-text-color);
+  border-radius: 0.125rem;
+  cursor: pointer;
+}
+
+.cv-pdf-actions a:hover,
+.cv-pdf-close:hover {
+  color: var(--global-theme-color);
+  border-color: var(--global-theme-color);
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-pdf-view,
+  a.cv-pdf-download {
+    transition: none;
+  }
+
+  .cv-pdf-view:hover {
+    transform: none;
+  }
 }
 
 /* ---------------------------------------------------------------------------
@@ -1426,5 +1688,28 @@ code {
 
   .cv .cv-highlight {
     padding: 0.7rem 0.75rem 0.7rem 1.15rem;
+  }
+
+  .cv .cv-completed-bar {
+    padding: 0.55rem 0.65rem;
+  }
+
+  /* cv pdf: the two buttons share the row (or stack), the box uses the whole width */
+  .cv-pdf-view,
+  a.cv-pdf-download {
+    flex: 1 1 auto;
+    padding: 0.65rem 1rem;
+  }
+
+  .cv-pdf-box {
+    padding: 0.5rem;
+  }
+
+  .cv-pdf-pages {
+    gap: 0.5rem;
+  }
+
+  .cv-pdf-actions {
+    justify-content: center;
   }
 }

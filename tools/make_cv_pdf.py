@@ -14,7 +14,8 @@ into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../
 The colours are matplotlib's "plasma" colormap, the usual one for GRMHD density and image maps.
 Sections appear in PDF_ORDER (the order of the original PDF CV); the web page keeps the JSON order.
 Strings in cv.json may contain the HTML the page uses (<a>, <em>, <b>, <u>, <br>, academicon <i>):
-they are converted to LaTeX here. A { "highlight": title, "items": [...] } entry becomes a shaded box.
+they are converted to LaTeX here. A { "highlight": title, "items": [...] } entry becomes a shaded box;
+an entry with "completed": true (a finished degree) gets a tinted bar, a graduation-cap icon and a plasma-gradient title.
 """
 import datetime
 import hashlib
@@ -37,8 +38,8 @@ WORK = REPO.parent / "resources/cv"
 FONTS = WORK / "fonts"
 BUILD = WORK / "build"
 LATO = Path("/usr/share/fonts/truetype/lato")
-PHOTO = REPO / "assets/img/prof_pic.jpg"
-PHOTO_CROP = (50, 290, 770, 1190)  # left, top, right, bottom in pixels of the 800 x 1494 photo: the face, 4:5
+PHOTO = REPO / "assets/img/prof_pic.jpg"  # the whole photo, as on the about page (800 x 1494)
+PHOTO_HEIGHT_CM = 6.4  # in the header; the width follows from the photo's proportions
 
 FONT_URLS = {
     "academicons.ttf": "https://cdnjs.cloudflare.com/ajax/libs/academicons/1.9.4/fonts/academicons.ttf",
@@ -49,9 +50,9 @@ FONT_URLS = {
 PDF_ORDER = [
     "Education",
     "Publications",
-    "Funding",
     "Research Projects",
     "Teaching Experience",
+    "Funding",
     "Research Presentations and Scientific Events",
     "Distinguished Courses",
     "Advanced Courses",
@@ -215,6 +216,8 @@ def entry_lines(c, compact=False):
 
 def entry_tex(c, compact=False):
     label = r"\cvdate{%s}" % esc(c["year"]) if c.get("year") else ""
+    if c.get("completed") and not compact:  # a finished degree: tinted bar, diploma icon, gradient title
+        label = r"\cvdonedate{%s}" % esc(c.get("year", ""))
     if compact:
         line = r"\textbf{%s}" % tex(c.get("title", ""))
         place = place_tex(c)
@@ -228,7 +231,9 @@ def entry_tex(c, compact=False):
         return r"\Needspace{%d\baselineskip}" % (entry_lines(c, True) + 1) + "\n" + r"\item[%s] \cvcompact{%s}" % (label, line)
     lines = entry_lines(c)
     parts = []
-    if c.get("title"):
+    if c.get("title") and c.get("completed"):
+        parts.append(r"\cvdonetitle{%s}" % tex(c["title"]))
+    elif c.get("title"):
         parts.append(r"\cvtitle{%s}" % tex(c["title"]))
     place = place_tex(c)
     if place:
@@ -241,7 +246,8 @@ def entry_tex(c, compact=False):
         parts.append(items_tex(c["items"]))
     if c.get("linkitems"):
         parts.append(r"\cvlinks{%s}" % r"\,".join(r"\cvlink{%s}{%s}" % (esc_url(l["link"]), esc(l["linkname"])) for l in c["linkitems"] if l.get("link")))
-    return r"\Needspace{%d\baselineskip}" % min(lines + 1, 10) + "\n" + r"\item[%s]" % label + "\n" + "\n".join(parts)
+    space = r"\vspace{2.5pt}" if c.get("completed") else ""  # room above the tinted bar
+    return r"\Needspace{%d\baselineskip}" % min(lines + 1, 10) + space + "\n" + r"\item[%s]" % label + "\n" + "\n".join(parts)
 
 
 def highlight_tex(c):
@@ -258,7 +264,7 @@ def section_tex(section):
         nxt = next((c for c in contents[k:] if isinstance(c, dict) and not c.get("subheading")), None)
         return entry_lines(nxt, compact) if nxt else 1
 
-    lines = [r"\Needspace{%d\baselineskip}" % (need_after(0) + 3 + 2 * bool(section.get("intro"))), r"\cvsection{%s}" % esc(section["title"])]
+    lines = [r"\Needspace{%d\baselineskip}" % (need_after(0) + 2 + 2 * bool(section.get("intro"))), r"\cvsection{%s}" % esc(section["title"])]
     if section.get("intro"):
         lines.append(r"\cvintro{%s}" % tex(section["intro"]))
     if section["type"] == "list":
@@ -317,13 +323,16 @@ def header_tex(info):
 
 
 def make_photo():
-    """The profile photo of the site, cropped around the face (4:5) for the header."""
+    """The whole profile photo of the site (as on the about page), at about 300 dpi in the header.
+    Returns its width in cm for PHOTO_HEIGHT_CM."""
     try:
         from PIL import Image
     except ImportError:
         sys.exit("Pillow is needed for the photo (pip install pillow)")
     with Image.open(PHOTO) as img:
-        img.convert("RGB").crop(PHOTO_CROP).resize((560, 700), Image.LANCZOS).save(BUILD / "photo.jpg", quality=90)
+        width = round(img.width * 760 / img.height)
+        img.convert("RGB").resize((width, 760), Image.LANCZOS).save(BUILD / "photo.jpg", quality=90)
+        return PHOTO_HEIGHT_CM * img.width / img.height
 
 
 PREAMBLE = r"""
@@ -346,6 +355,8 @@ PREAMBLE = r"""
 \colorlet{rulecol}{pl2!18}
 \pgfdeclarehorizontalshading{plasma}{100bp}{@STOPS@}
 \pgfdeclareverticalshading{plasmabar}{100bp}{color(0bp)=(pl8); color(50bp)=(pl4); color(100bp)=(pl0)}
+% (TikZ fits the middle 25-75bp of a shading to the path: the title gradient runs pl0 -> pl5 there)
+\pgfdeclarehorizontalshading{plasmatext}{100bp}{color(0bp)=(pl0); color(25bp)=(pl0); color(42bp)=(pl2); color(60bp)=(pl4); color(75bp)=(pl5); color(100bp)=(pl5)}
 
 \usepackage[colorlinks,urlcolor=pl2,linkcolor=pl2,pdfusetitle]{hyperref}
 \hypersetup{
@@ -365,6 +376,7 @@ PREAMBLE = r"""
 \newcommand\falocation{{\fasolid\char"F3C5}}
 \newcommand\fainstitution{{\fasolid\char"F19C}}
 \newcommand\fagithub{{\fabrands\char"F09B}}
+\newcommand\fagradcap{{\fasolid\char"F19D}}
 
 % ---- text styles
 \color{ink}
@@ -375,18 +387,19 @@ PREAMBLE = r"""
 \newcommand\cvid[2]{\href{#1}{\textcolor{pl3}{\small #2}}}
 
 % ---- header (first page): name, a short plasma strip, position and affiliations; the photo on the right
-\newlength\cvphotow \setlength\cvphotow{3.4cm}
-\newlength\cvphotoh \setlength\cvphotoh{4.25cm}
+\newlength\cvphotow \setlength\cvphotow{@PHOTOW@cm}
+\newlength\cvphotoh \setlength\cvphotoh{@PHOTOH@cm}
+\newlength\cvleftw \setlength\cvleftw{\dimexpr\textwidth-\cvphotow-0.7cm\relax}
 \newcommand\cvheader[4]{%
   \begin{tikzpicture}[remember picture,overlay]
     \coordinate (ph) at ($(current page.north east)+(-1.7cm,-1.55cm)$);
     \begin{scope}
-      \clip[rounded corners=10pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
+      \clip[rounded corners=4pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
       \node[anchor=north east,inner sep=0] at (ph) {\includegraphics[width=\cvphotow,height=\cvphotoh]{photo.jpg}};
     \end{scope}
-    \draw[pl2!40, line width=0.9pt, rounded corners=10pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
+    \draw[pl2!40, line width=0.8pt, rounded corners=4pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
   \end{tikzpicture}%
-  \begin{minipage}[t]{\dimexpr\textwidth-\cvphotow-0.8cm\relax}
+  \begin{minipage}[t]{\cvleftw}
     {\color{pl0}\fontsize{29}{32}\selectfont\textbf{#1} #2\par}
     \vspace{7pt}
     \tikz\shade[shading=plasma, rounded corners=1pt] (0,0) rectangle (4.2cm,2.4pt);\par
@@ -398,8 +411,8 @@ PREAMBLE = r"""
 \newcommand\cvcontact[3]{\mbox{\makebox[1.35em][l]{\textcolor{pl3}{#1}}\ifx\relax#2\relax #3\else\href{#2}{#3}\fi}}
 \newcommand\cvinfo[2]{\par\vspace{12pt}%
   {\fontsize{10.5}{15.5}\selectfont\noindent
-   \begin{minipage}[t]{0.5\textwidth}#1\end{minipage}%
-   \begin{minipage}[t]{0.5\textwidth}#2\end{minipage}\par}\vspace{4pt}}
+   \begin{minipage}[t]{0.5\cvleftw}#1\end{minipage}%
+   \begin{minipage}[t]{0.5\cvleftw}#2\end{minipage}\par}\vspace{4pt}}
 
 % ---- sections
 \newcommand\cvsection[1]{%
@@ -435,6 +448,26 @@ PREAMBLE = r"""
   font=\scriptsize\bfseries](t){\href{#1}{\textcolor{pl3}{#2}}};}
 \newcommand\cvlinks[1]{\vspace{2.5pt}#1\par}
 
+% ---- a finished degree: a bar tinted with plasma purple behind the first line (drawn from the label,
+%      so under the text), a graduation-cap icon next to the year, and the title in a plasma gradient
+\newlength\cvbarw
+\newcommand\cvdonedate[1]{%
+  \setlength\cvbarw{\dimexpr\linewidth+\cvdatewidth+0.42cm+8pt\relax}%
+  \rlap{\tikz[overlay]\fill[pl2!9, rounded corners=3pt] (-4pt,-4.6pt) rectangle ++(\cvbarw,16.4pt);}%
+  \parbox[t]{\cvdatewidth}{\RaggedLeft\leavevmode\textcolor{pl3}{\small\fagradcap}\hspace{4pt}\textcolor{pl3}{\small\bfseries #1}}}
+% gradient text: the text is set in clipping mode (7 Tr, so it stays searchable and copyable), the
+% plasma shading is painted inside the clip, and q/Q end the clip; plain PDF that every reader
+% (PDF.js, PDFium, MuPDF, Acrobat) draws the same way
+\newlength\cvgw \newlength\cvgh \newlength\cvgd
+\newcommand\cvgradtext[1]{\leavevmode % (in the paragraph, after the label: the clip must not take the whole line)
+  \settowidth\cvgw{#1}\settoheight\cvgh{#1}\settodepth\cvgd{#1}%
+  \special{pdf:literal direct q 7 Tr}#1\special{pdf:literal direct 0 Tr}%
+  \hskip-\cvgw
+  \tikz[overlay]\shade[shading=plasmatext] (0,-\cvgd-0.6pt) rectangle (\cvgw,\cvgh+0.6pt);%
+  \special{pdf:literal direct Q}%
+  \hskip\cvgw}
+\newcommand\cvdonetitle[1]{{\bfseries\RaggedRight\cvnohyph\cvgradtext{#1}\par}\vspace{1.5pt}}
+
 % ---- highlighted box (e.g. current projects): light plasma tint, a plasma bar on the left, rows divided by rules
 \newenvironment{cvhighlight}[1]{%
   \par\addvspace{3pt}%
@@ -458,7 +491,7 @@ PREAMBLE = r"""
 """
 
 
-def build_tex(cv):
+def build_tex(cv, photo_width_cm):
     by_title = {s["title"]: s for s in cv}
     info = by_title["General Information"]
     name = next(c["value"] for c in info["contents"] if c["name"] == "Full Name")
@@ -470,6 +503,7 @@ def build_tex(cv):
         PREAMBLE.replace("@LATO@", str(LATO)).replace("@FONTS@", str(FONTS)).replace("@COLORS@", colors)
         .replace("@STOPS@", stops).replace("@NAME@", esc(name)).replace("@SITEHOST@", SITE.split("//", 1)[1])
         .replace("@SITE@", SITE).replace("@DATE@", datetime.date.today().strftime("%B %Y"))
+        .replace("@PHOTOW@", "%.3f" % photo_width_cm).replace("@PHOTOH@", "%.3f" % PHOTO_HEIGHT_CM)
     )
     body = [header_tex(info)] + [section_tex(s) for s in ordered]
     return preamble + "\n\\begin{document}\n" + "\n\n".join(body) + "\n\\end{document}\n"
@@ -508,8 +542,8 @@ def main():
     ensure_fonts()
     cv = json.loads(DATA.read_text())
     BUILD.mkdir(parents=True, exist_ok=True)
-    make_photo()
-    (BUILD / "cv.tex").write_text(build_tex(cv))
+    photo_width_cm = make_photo()
+    (BUILD / "cv.tex").write_text(build_tex(cv, photo_width_cm))
     for run in (1, 2):  # second run resolves the page count in the footer
         result = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "cv.tex"], cwd=BUILD, capture_output=True, text=True)
         if result.returncode != 0:

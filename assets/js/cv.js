@@ -2,9 +2,10 @@
 //
 // The JSON follows al-folio's _data/cv.yml: a list of sections
 //   { "title": ..., "type": "map" | "time_table" | "list" | "nested_list", "contents": [...] }
-// Three small additions: a section may have an "intro" paragraph, and a time_table
-// may contain { "subheading": "..." } rows and highlighted boxes
-// { "highlight": "Box title", "items": ["...", "..."] } (one item per row). Strings may contain HTML.
+// Small additions: a section may have an "intro" paragraph; a time_table may contain
+// { "subheading": "..." } rows and highlighted boxes { "highlight": "Box title", "items": ["...", "..."] }
+// (one item per row); an entry with "completed": true (a finished degree) gets a tinted bar with a
+// graduation-cap icon, its year and its title in a plasma gradient. Strings may contain HTML.
 (function () {
   const items = (list, cls) =>
     `<ul class="${cls}">${list
@@ -56,11 +57,12 @@
           <ul class="cv-highlight-list">${(c.items || []).map((item) => `<li>${item}</li>`).join("")}</ul>
         </div>
       </li>`;
+    const badge = `<span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">${c.year}</span>`;
+    const location = c.location ? `<tr><td><p class="location"><i class="fa-solid fa-location-dot iconlocation"></i> ${c.location}</p></td></tr>` : "";
     const date = c.year
       ? `<div class="col-xs-2 col-sm-2 col-md-2 text-center cv-date" style="width: 75px">
            <table class="table-cv"><tbody>
-             <tr><td><span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">${c.year}</span></td></tr>
-             ${c.location ? `<tr><td><p class="location"><i class="fa-solid fa-location-dot iconlocation"></i> ${c.location}</p></td></tr>` : ""}
+             ${c.completed ? location : `<tr><td>${badge}</td></tr>${location}`}
            </tbody></table>
          </div>`
       : "";
@@ -71,11 +73,23 @@
              ${c.department ? `<tr><td style="vertical-align: top; text-align: center" class="department"><i class="fa-regular fa-circle-dot icondepartment"></i></td><td class="department">${c.department}</td></tr>` : ""}
            </tbody></table>`
         : "";
-    return `<li class="list-group-item">
+    // A finished degree: icon, year and title in a tinted bar above the details.
+    const completedBar = c.completed
+      ? `<div class="row cv-completed-bar">
+          <div class="col-xs-2 col-sm-2 col-md-2 text-center cv-date" style="width: 75px">
+            <span class="cv-completed-year"><i class="fa-solid fa-graduation-cap cv-completed-icon" role="img" aria-label="Completed" title="Completed"></i>${badge}</span>
+          </div>
+          <div class="col-xs-10 col-sm-10 col-md-10 mt-2 mt-md-0">
+            <h6 class="title font-weight-bold ml-1 ml-md-4"><span class="cv-gradient-text">${c.title}</span></h6>
+          </div>
+        </div>`
+      : "";
+    return `<li class="list-group-item${c.completed ? " cv-completed" : ""}">
+      ${completedBar}
       <div class="row">
         ${date}
         <div class="col-xs-10 col-sm-10 col-md-10 mt-2 mt-md-0">
-          ${c.title ? `<h6 class="title font-weight-bold ml-1 ml-md-4">${c.title}</h6>` : ""}
+          ${c.title && !c.completed ? `<h6 class="title font-weight-bold ml-1 ml-md-4">${c.title}</h6>` : ""}
           ${place}
           ${c.maindescription ? `<div class="ml-1 ml-md-4">${c.maindescription}</div>` : ""}
           ${c.description ? items(c.description, "items") : ""}
