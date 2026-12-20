@@ -12,7 +12,7 @@ Needs xelatex (TeX Live), the Lato font (/usr/share/fonts/truetype/lato) and Pil
 into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../resources/cv/build/.
 
 The colours are matplotlib's "plasma" colormap, the usual one for GRMHD density and image maps.
-Sections appear in PDF_ORDER (the order of the original PDF CV); the web page keeps the JSON order.
+Sections appear in the order of cv.json, as on the web page (General Information becomes the header).
 Strings in cv.json may contain the HTML the page uses (<a>, <em>, <b>, <u>, <br>, academicon <i>):
 they are converted to LaTeX here. A { "highlight": title, "items": [...] } entry becomes a shaded box;
 an entry with "completed": true (a finished degree) gets a tinted bar, a graduation-cap icon and a plasma-gradient title.
@@ -46,20 +46,6 @@ FONT_URLS = {
     "fa-solid-900.ttf": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/webfonts/fa-solid-900.ttf",
     "fa-brands-400.ttf": "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/webfonts/fa-brands-400.ttf",
 }
-
-PDF_ORDER = [
-    "Education",
-    "Publications",
-    "Research Projects",
-    "Teaching Experience",
-    "Funding",
-    "Research Presentations and Scientific Events",
-    "Distinguished Courses",
-    "Advanced Courses",
-    "Schools and Internships",
-    "Miscellanea",
-    "Scientific Societies",
-]
 
 # Sections of degrees: purple titles, the university in black with an icon and its link
 # ("institution_url"), the department or group in italic grey, and the details (advisor,
@@ -521,8 +507,7 @@ def build_tex(cv, photo_width_cm):
     by_title = {s["title"]: s for s in cv}
     info = by_title["General Information"]
     name = next(c["value"] for c in info["contents"] if c["name"] == "Full Name")
-    ordered = [by_title[t] for t in PDF_ORDER if t in by_title]
-    ordered += [s for s in cv if s["title"] not in PDF_ORDER and s["title"] != "General Information"]
+    ordered = [s for s in cv if s["title"] != "General Information"]  # same order as the web page
     colors = "\n".join(r"\definecolor{pl%d}{HTML}{%s}" % (k, c) for k, c in enumerate(PLASMA))
     stops = "; ".join("color(%dbp)=(pl%d)" % (10 * k, k) for k in range(len(PLASMA)))
     preamble = (

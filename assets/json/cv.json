@@ -74,215 +74,6 @@
     ]
   },
   {
-    "title": "Distinguished Courses",
-    "type": "time_table",
-    "intro": "Full-semester subjects taken during my undergraduate studies, beyond the mandatory curriculum of the UFSCar bachelor’s degree. In some of them I was required to produce reports, deliver one-time lectures, or give presentations in order to be graded.",
-    "contents": [
-      {
-        "title": "Introduction to Black Hole Astrophysics",
-        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
-        "year": "2026",
-        "location": "Argentina",
-        "description": [
-          "Professors: Gustavo E. Romero and Florencia Vieyra",
-          "Presentation: <a href=\"/studies/\">A Brief on Black Hole Accretion Simulations and Black Hole Imaging</a>"
-        ]
-      },
-      {
-        "title": "Numerical Simulations of Accretion Discs",
-        "institution": "Nicolaus Copernicus Astronomical Center, Polish Academy of Sciences",
-        "year": "2025",
-        "location": "Warsaw, Poland",
-        "description": [
-          "Professors: Miljenko Čemeljić <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-3434-3621\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Miljenko Čemeljić\"><i class=\"ai ai-orcid\"></i></a> and Debora Lančová <a class=\"cv-id\" href=\"https://orcid.org/0000-0003-0826-9787\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Debora Lančová\"><i class=\"ai ai-orcid\"></i></a>",
-          "Report: <a href=\"/studies/\">Different magnetic field topologies in black hole MAD accretion disk simulations</a>"
-        ]
-      },
-      {
-        "title": "Introduction to Magnetohydrodynamics",
-        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
-        "year": "2024",
-        "location": "Argentina",
-        "description": [
-          "Professors: Patricia Sallago <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=8Mt6cVsAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Patricia Sallago\"><i class=\"ai ai-google-scholar\"></i></a> and María Fernanda Montero <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=RmPe-O0AAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: María Fernanda Montero\"><i class=\"ai ai-google-scholar\"></i></a>",
-          "Lecture: Magnetohydrodynamic waves"
-        ]
-      },
-      {
-        "title": "Relativity",
-        "institution": "Federal University of São Carlos (UFSCar)",
-        "year": "2023",
-        "description": [
-          "Professor: Paulo Daniel Emmel <a class=\"cv-id\" href=\"http://lattes.cnpq.br/3243982487562261\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Paulo Daniel Emmel\"><i class=\"ai ai-lattes\"></i></a>"
-        ]
-      },
-      {
-        "title": "Fluid Dynamics",
-        "institution": "Federal University of São Carlos (UFSCar)",
-        "year": "2023",
-        "description": [
-          "Professor: Vivaldo Leiria <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=T2DpLu0AAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Vivaldo Leiria\"><i class=\"ai ai-google-scholar\"></i></a>",
-          "Presentation: Black hole analogues"
-        ]
-      },
-      {
-        "title": "Algorithms and Programming",
-        "institution": "Federal University of São Carlos (UFSCar)",
-        "year": "2023",
-        "description": [
-          "Professor: Fabiano Cutigi Ferrari <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-7339-8529\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Fabiano Cutigi Ferrari\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"http://lattes.cnpq.br/3154345471250570\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Fabiano Cutigi Ferrari\"><i class=\"ai ai-lattes\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=meVdrlgAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Fabiano Cutigi Ferrari\"><i class=\"ai ai-google-scholar\"></i></a>"
-        ]
-      },
-      {
-        "title": "Time Series Analysis with R",
-        "institution": "Federal University of São Carlos (UFSCar)",
-        "year": "2023",
-        "description": [
-          "Professor: Andreza Palma <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-0440-1683\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Andreza Palma\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"http://lattes.cnpq.br/0665252951411171\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Andreza Palma\"><i class=\"ai ai-lattes\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=wZfuuOUAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Andreza Palma\"><i class=\"ai ai-google-scholar\"></i></a>"
-        ]
-      },
-      {
-        "title": "Foundations of General Relativity",
-        "institution": "Federal University of ABC (UFABC)",
-        "year": "2022",
-        "description": [
-          "Professor: André Landulfo <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-3717-4966\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: André Landulfo\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=ddhNsuMAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: André Landulfo\"><i class=\"ai ai-google-scholar\"></i></a>"
-        ]
-      },
-      {
-        "title": "Classical Field Theory",
-        "institution": "Federal University of ABC (UFABC)",
-        "year": "2022",
-        "description": [
-          "Professor: Ricardo Pasko <a class=\"cv-id\" href=\"https://orcid.org/0000-0001-5510-7110\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Ricardo Pasko\"><i class=\"ai ai-orcid\"></i></a>"
-        ]
-      },
-      {
-        "title": "Mathematical Methods of Relativity",
-        "institution": "State University of Campinas (UNICAMP)",
-        "year": "2021",
-        "description": [
-          "Professor: João Paulo Pitelli <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-5728-5014\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: João Paulo Pitelli\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=l7rge3kAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: João Paulo Pitelli\"><i class=\"ai ai-google-scholar\"></i></a>"
-        ]
-      },
-      {
-        "title": "Differential Geometry",
-        "institution": "Federal University of Santa Catarina (UFSC)",
-        "year": "2021",
-        "description": [
-          "Professor: Marianna Ravara Vago <a class=\"cv-id\" href=\"http://lattes.cnpq.br/6998985372838049\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Marianna Ravara Vago\"><i class=\"ai ai-lattes\"></i></a>"
-        ]
-      }
-    ]
-  },
-  {
-    "title": "Advanced Courses",
-    "type": "time_table",
-    "contents": [
-      {
-        "title": "Introduction to Group Theory",
-        "institution": "State University of Rio de Janeiro (UERJ)",
-        "year": "2022",
-        "description": ["4th UERJ Graduate School on Physics"]
-      },
-      {
-        "title": "Introduction to Differential Forms",
-        "institution": "University of São Paulo (USP)",
-        "year": "2022",
-        "description": ["Summer School on Mathematics"]
-      },
-      {
-        "title": "Information Geometry",
-        "institution": "University of São Paulo (USP)",
-        "year": "2022",
-        "description": ["Summer Program on Mathematics"]
-      },
-      {
-        "title": "Introduction to Mathematical Gauge Theory",
-        "institution": "University of São Paulo (USP)",
-        "year": "2021",
-        "description": ["III Jayme Tiomno School"]
-      },
-      {
-        "title": "Algebraic Methods in Theoretical Physics",
-        "institution": "University of São Paulo (USP)",
-        "year": "2021",
-        "description": ["III Jayme Tiomno School"]
-      },
-      {"title": "Operator Algebras", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
-      {"title": "Calculus of Variations", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
-      {"title": "Tensor Algebra", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
-      {
-        "title": "Relativistic Quantum Mechanics",
-        "institution": "University of São Paulo (USP)",
-        "year": "2019",
-        "description": ["II Jayme Tiomno School"]
-      }
-    ]
-  },
-  {
-    "title": "Schools and Internships",
-    "type": "time_table",
-    "contents": [
-      {
-        "title": "5th International Summer School on Gravitation, Cosmology and Astrophysics",
-        "institution": "Russian Gravitational Society",
-        "year": "2024",
-        "location": "Russia"
-      },
-      {
-        "title": "II School of Cosmology and Gravitation",
-        "institution": "Brazilian Center for Research in Physics (CBPF)",
-        "year": "2024",
-        "location": "Brazil"
-      },
-      {"title": "Summer Program on Mathematics", "institution": "ICMC – University of São Paulo", "year": "2023", "location": "Brazil"},
-      {
-        "title": "IAstro Summer Internships Program",
-        "institution": "Institute of Astrophysics and Space Sciences",
-        "year": "2022",
-        "location": "Portugal"
-      },
-      {
-        "title": "4th UERJ Graduate School on Physics",
-        "institution": "State University of Rio de Janeiro (UERJ)",
-        "year": "2022",
-        "location": "Brazil"
-      },
-      {"title": "Summer School on Mathematics", "institution": "ICMC – University of São Paulo", "year": "2022", "location": "Brazil"},
-      {"title": "Summer School on High Energy Physics", "institution": "IFT – UNESP – SPRACE", "year": "2021", "location": "Brazil"},
-      {"title": "III Jayme Tiomno School", "institution": "IF – University of São Paulo", "year": "2021", "location": "Brazil"},
-      {"title": "II Jayme Tiomno School", "institution": "IF – University of São Paulo", "year": "2019", "location": "Brazil"},
-      {"title": "5th INPE Advanced Course", "institution": "National Institute for Space Research (INPE)", "year": "2013", "location": "Brazil"}
-    ]
-  },
-  {
-    "title": "Miscellanea",
-    "type": "time_table",
-    "contents": [
-      {
-        "title": "III UERN Minicourses on Cosmology",
-        "institution": "State University of Rio Grande do Norte (UERN)",
-        "year": "2022",
-        "description": ["Minicourse: Inflation in the Primordial Universe"]
-      },
-      {
-        "title": "5th Physics Conference (Jornada de Física)",
-        "institution": "Federal Institute of Ceará (IF-Ceará)",
-        "year": "2021",
-        "description": ["One-week event with courses on general relativity, classical field theory, and Lagrangian and Hamiltonian dynamics"]
-      },
-      {
-        "title": "How to Prepare and Publish a Scientific Research Paper",
-        "institution": "Annual Meeting of the SBPC",
-        "year": "2020",
-        "description": ["Minicourse on scientific writing and paper publishing, during the 10-day meeting"]
-      },
-      {"title": "Introduction to LaTeX", "institution": "Federal University of São Carlos (UFSCar)", "year": "2016"},
-      {"title": "General Astrophysics", "institution": "National Observatory (ON)", "year": "2014"}
-    ]
-  },
-  {
     "title": "Publications",
     "type": "time_table",
     "contents": [
@@ -543,6 +334,215 @@
       {"title": "Python for Finance", "year": "2022", "description": ["“Pequi Mecânico” Robotics Group"]},
       {"title": "One-day Relativity Workshop", "year": "2019", "description": ["IFT – UNESP"]},
       {"title": "XXXVIII Paulo Leal Ferreira Congress of Physics", "year": "2015", "description": ["IFT – UNESP"]}
+    ]
+  },
+  {
+    "title": "Distinguished Courses",
+    "type": "time_table",
+    "intro": "Full-semester subjects taken during my undergraduate studies, beyond the mandatory curriculum of the UFSCar bachelor’s degree. In some of them I was required to produce reports, deliver one-time lectures, or give presentations in order to be graded.",
+    "contents": [
+      {
+        "title": "Introduction to Black Hole Astrophysics",
+        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
+        "year": "2026",
+        "location": "Argentina",
+        "description": [
+          "Professors: Gustavo E. Romero and Florencia Vieyra",
+          "Presentation: <a href=\"/studies/\">A Brief on Black Hole Accretion Simulations and Black Hole Imaging</a>"
+        ]
+      },
+      {
+        "title": "Numerical Simulations of Accretion Discs",
+        "institution": "Nicolaus Copernicus Astronomical Center, Polish Academy of Sciences",
+        "year": "2025",
+        "location": "Warsaw, Poland",
+        "description": [
+          "Professors: Miljenko Čemeljić <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-3434-3621\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Miljenko Čemeljić\"><i class=\"ai ai-orcid\"></i></a> and Debora Lančová <a class=\"cv-id\" href=\"https://orcid.org/0000-0003-0826-9787\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Debora Lančová\"><i class=\"ai ai-orcid\"></i></a>",
+          "Report: <a href=\"/studies/\">Different magnetic field topologies in black hole MAD accretion disk simulations</a>"
+        ]
+      },
+      {
+        "title": "Introduction to Magnetohydrodynamics",
+        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
+        "year": "2024",
+        "location": "Argentina",
+        "description": [
+          "Professors: Patricia Sallago <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=8Mt6cVsAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Patricia Sallago\"><i class=\"ai ai-google-scholar\"></i></a> and María Fernanda Montero <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=RmPe-O0AAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: María Fernanda Montero\"><i class=\"ai ai-google-scholar\"></i></a>",
+          "Lecture: Magnetohydrodynamic waves"
+        ]
+      },
+      {
+        "title": "Relativity",
+        "institution": "Federal University of São Carlos (UFSCar)",
+        "year": "2023",
+        "description": [
+          "Professor: Paulo Daniel Emmel <a class=\"cv-id\" href=\"http://lattes.cnpq.br/3243982487562261\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Paulo Daniel Emmel\"><i class=\"ai ai-lattes\"></i></a>"
+        ]
+      },
+      {
+        "title": "Fluid Dynamics",
+        "institution": "Federal University of São Carlos (UFSCar)",
+        "year": "2023",
+        "description": [
+          "Professor: Vivaldo Leiria <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=T2DpLu0AAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Vivaldo Leiria\"><i class=\"ai ai-google-scholar\"></i></a>",
+          "Presentation: Black hole analogues"
+        ]
+      },
+      {
+        "title": "Algorithms and Programming",
+        "institution": "Federal University of São Carlos (UFSCar)",
+        "year": "2023",
+        "description": [
+          "Professor: Fabiano Cutigi Ferrari <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-7339-8529\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Fabiano Cutigi Ferrari\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"http://lattes.cnpq.br/3154345471250570\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Fabiano Cutigi Ferrari\"><i class=\"ai ai-lattes\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=meVdrlgAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Fabiano Cutigi Ferrari\"><i class=\"ai ai-google-scholar\"></i></a>"
+        ]
+      },
+      {
+        "title": "Time Series Analysis with R",
+        "institution": "Federal University of São Carlos (UFSCar)",
+        "year": "2023",
+        "description": [
+          "Professor: Andreza Palma <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-0440-1683\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Andreza Palma\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"http://lattes.cnpq.br/0665252951411171\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Andreza Palma\"><i class=\"ai ai-lattes\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=wZfuuOUAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Andreza Palma\"><i class=\"ai ai-google-scholar\"></i></a>"
+        ]
+      },
+      {
+        "title": "Foundations of General Relativity",
+        "institution": "Federal University of ABC (UFABC)",
+        "year": "2022",
+        "description": [
+          "Professor: André Landulfo <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-3717-4966\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: André Landulfo\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=ddhNsuMAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: André Landulfo\"><i class=\"ai ai-google-scholar\"></i></a>"
+        ]
+      },
+      {
+        "title": "Classical Field Theory",
+        "institution": "Federal University of ABC (UFABC)",
+        "year": "2022",
+        "description": [
+          "Professor: Ricardo Pasko <a class=\"cv-id\" href=\"https://orcid.org/0000-0001-5510-7110\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Ricardo Pasko\"><i class=\"ai ai-orcid\"></i></a>"
+        ]
+      },
+      {
+        "title": "Mathematical Methods of Relativity",
+        "institution": "State University of Campinas (UNICAMP)",
+        "year": "2021",
+        "description": [
+          "Professor: João Paulo Pitelli <a class=\"cv-id\" href=\"https://orcid.org/0000-0002-5728-5014\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: João Paulo Pitelli\"><i class=\"ai ai-orcid\"></i></a> <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=l7rge3kAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: João Paulo Pitelli\"><i class=\"ai ai-google-scholar\"></i></a>"
+        ]
+      },
+      {
+        "title": "Differential Geometry",
+        "institution": "Federal University of Santa Catarina (UFSC)",
+        "year": "2021",
+        "description": [
+          "Professor: Marianna Ravara Vago <a class=\"cv-id\" href=\"http://lattes.cnpq.br/6998985372838049\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Lattes: Marianna Ravara Vago\"><i class=\"ai ai-lattes\"></i></a>"
+        ]
+      }
+    ]
+  },
+  {
+    "title": "Advanced Courses",
+    "type": "time_table",
+    "contents": [
+      {
+        "title": "Introduction to Group Theory",
+        "institution": "State University of Rio de Janeiro (UERJ)",
+        "year": "2022",
+        "description": ["4th UERJ Graduate School on Physics"]
+      },
+      {
+        "title": "Introduction to Differential Forms",
+        "institution": "University of São Paulo (USP)",
+        "year": "2022",
+        "description": ["Summer School on Mathematics"]
+      },
+      {
+        "title": "Information Geometry",
+        "institution": "University of São Paulo (USP)",
+        "year": "2022",
+        "description": ["Summer Program on Mathematics"]
+      },
+      {
+        "title": "Introduction to Mathematical Gauge Theory",
+        "institution": "University of São Paulo (USP)",
+        "year": "2021",
+        "description": ["III Jayme Tiomno School"]
+      },
+      {
+        "title": "Algebraic Methods in Theoretical Physics",
+        "institution": "University of São Paulo (USP)",
+        "year": "2021",
+        "description": ["III Jayme Tiomno School"]
+      },
+      {"title": "Operator Algebras", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
+      {"title": "Calculus of Variations", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
+      {"title": "Tensor Algebra", "institution": "University of São Paulo (USP)", "year": "2019", "description": ["II Jayme Tiomno School"]},
+      {
+        "title": "Relativistic Quantum Mechanics",
+        "institution": "University of São Paulo (USP)",
+        "year": "2019",
+        "description": ["II Jayme Tiomno School"]
+      }
+    ]
+  },
+  {
+    "title": "Schools and Internships",
+    "type": "time_table",
+    "contents": [
+      {
+        "title": "5th International Summer School on Gravitation, Cosmology and Astrophysics",
+        "institution": "Russian Gravitational Society",
+        "year": "2024",
+        "location": "Russia"
+      },
+      {
+        "title": "II School of Cosmology and Gravitation",
+        "institution": "Brazilian Center for Research in Physics (CBPF)",
+        "year": "2024",
+        "location": "Brazil"
+      },
+      {"title": "Summer Program on Mathematics", "institution": "ICMC – University of São Paulo", "year": "2023", "location": "Brazil"},
+      {
+        "title": "IAstro Summer Internships Program",
+        "institution": "Institute of Astrophysics and Space Sciences",
+        "year": "2022",
+        "location": "Portugal"
+      },
+      {
+        "title": "4th UERJ Graduate School on Physics",
+        "institution": "State University of Rio de Janeiro (UERJ)",
+        "year": "2022",
+        "location": "Brazil"
+      },
+      {"title": "Summer School on Mathematics", "institution": "ICMC – University of São Paulo", "year": "2022", "location": "Brazil"},
+      {"title": "Summer School on High Energy Physics", "institution": "IFT – UNESP – SPRACE", "year": "2021", "location": "Brazil"},
+      {"title": "III Jayme Tiomno School", "institution": "IF – University of São Paulo", "year": "2021", "location": "Brazil"},
+      {"title": "II Jayme Tiomno School", "institution": "IF – University of São Paulo", "year": "2019", "location": "Brazil"},
+      {"title": "5th INPE Advanced Course", "institution": "National Institute for Space Research (INPE)", "year": "2013", "location": "Brazil"}
+    ]
+  },
+  {
+    "title": "Miscellanea",
+    "type": "time_table",
+    "contents": [
+      {
+        "title": "III UERN Minicourses on Cosmology",
+        "institution": "State University of Rio Grande do Norte (UERN)",
+        "year": "2022",
+        "description": ["Minicourse: Inflation in the Primordial Universe"]
+      },
+      {
+        "title": "5th Physics Conference (Jornada de Física)",
+        "institution": "Federal Institute of Ceará (IF-Ceará)",
+        "year": "2021",
+        "description": ["One-week event with courses on general relativity, classical field theory, and Lagrangian and Hamiltonian dynamics"]
+      },
+      {
+        "title": "How to Prepare and Publish a Scientific Research Paper",
+        "institution": "Annual Meeting of the SBPC",
+        "year": "2020",
+        "description": ["Minicourse on scientific writing and paper publishing, during the 10-day meeting"]
+      },
+      {"title": "Introduction to LaTeX", "institution": "Federal University of São Carlos (UFSCar)", "year": "2016"},
+      {"title": "General Astrophysics", "institution": "National Observatory (ON)", "year": "2014"}
     ]
   },
   {
