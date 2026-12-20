@@ -5,7 +5,10 @@
 //        data-group-by="year" data-selected-only></div>
 //
 //   data-bib            one or more .bib URLs, comma separated
-//   data-group-by       "year" (default) adds year headings; "none" gives a flat list
+//   data-group-by       "year" (default) adds year headings; "none" gives a flat list;
+//                       "category" groups by the entries' category field ("international", then
+//                       "national"; headings "Refereed, international" / "Refereed, national"),
+//                       with year headings inside each group
 //   data-selected-only  only entries with selected = {true}
 (function () {
   // Author names highlighted as "you" (underlined), like al-folio's scholar.last_name/first_name.
@@ -16,7 +19,7 @@
 
   // Fields that drive the page and are hidden from the BIB box (al-folio filtered_bibtex_keywords).
   const CUSTOM_FIELDS = new Set([
-    "abbr", "abstract", "additional_info", "altmetric", "annotation", "arxiv", "award", "award_name",
+    "abbr", "abstract", "additional_info", "altmetric", "annotation", "arxiv", "award", "award_name", "category",
     "bibtex_show", "blog", "code", "dimensions", "google_scholar_id", "hal", "html", "inspirehep_id",
     "pdf", "pmid", "poster", "preview", "preview_dark", "selected", "slides", "slides_open", "slides_versions",
     "supp", "video", "website",
@@ -306,8 +309,30 @@
 </li>`;
   }
 
+  // data-group-by="category": the groups, in this order (entries with another category come last).
+  const CATEGORIES = [
+    ["international", "Refereed, international"],
+    ["national", "Refereed, national"],
+  ];
+
+  // Year headings, each followed by its entries; cls is added to every <ol>.
+  function yearBlocks(list, cls = "") {
+    let html = "";
+    let year = null;
+    for (const { entry } of list) {
+      const y = text(entry, "year");
+      if (y !== year) {
+        if (year !== null) html += "</ol>";
+        html += `<h2 class="bibliography">${esc(y)}</h2><ol class="bibliography${cls}">`;
+        year = y;
+      }
+      html += entryHtml(entry);
+    }
+    return html ? `${html}</ol>` : "";
+  }
+
   function render(container, entries) {
-    const groupByYear = (container.dataset.groupBy || "year") !== "none";
+    const groupBy = container.dataset.groupBy || "year";
     let list = entries.map((entry, order) => ({ entry, order }));
     if (container.hasAttribute("data-selected-only")) list = list.filter(({ entry }) => isTrue(entry, "selected"));
     // Reverse chronological (year, then month), file order breaks ties.
@@ -317,22 +342,24 @@
       container.innerHTML = "<p>No entries yet.</p>";
       return;
     }
-    if (!groupByYear) {
+    if (groupBy === "none") {
       container.innerHTML = `<ol class="bibliography">${list.map(({ entry }) => entryHtml(entry)).join("")}</ol>`;
       return;
     }
-    let html = "";
-    let year = null;
-    for (const { entry } of list) {
-      const y = text(entry, "year");
-      if (y !== year) {
-        if (year !== null) html += "</ol>";
-        html += `<h2 class="bibliography">${esc(y)}</h2><ol class="bibliography">`;
-        year = y;
+    if (groupBy === "category") {
+      const category = ({ entry }) => text(entry, "category").trim().toLowerCase();
+      const known = new Set(CATEGORIES.map(([key]) => key));
+      let html = "";
+      for (const [key, label] of CATEGORIES) {
+        const items = list.filter((item) => category(item) === key);
+        if (items.length) html += `<h2 class="bibliography-category">${esc(label)}</h2>${yearBlocks(items, ` ${key}`)}`;
       }
-      html += entryHtml(entry);
+      const rest = list.filter((item) => !known.has(category(item)));
+      if (rest.length) html += `<h2 class="bibliography-category">Other</h2>${yearBlocks(rest)}`;
+      container.innerHTML = html;
+      return;
     }
-    container.innerHTML = `${html}</ol>`;
+    container.innerHTML = yearBlocks(list);
   }
 
   async function load(container) {

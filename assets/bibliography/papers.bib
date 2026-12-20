@@ -3,6 +3,7 @@
 % Same format as al-folio's _bibliography/papers.bib. Standard BibTeX fields are
 % shown in the "BIB" box; these extra fields control the page and are hidden there:
 %   abbr        badge text shown next to the entry (e.g. the journal abbreviation)
+%   category    "international" or "national": the group of the entry on /publications/
 %   abstract    text for the "ABS" button
 %   arxiv       arXiv id, adds an "arXiv" button
 %   html        link for an "HTML" button
@@ -14,6 +15,7 @@
 
 @article{naethemotta2026sensitivities,
   abbr = {ApJ},
+  category = {international},
   title = {Sensitivities of Black Hole Images from General Relativistic Magnetohydrodynamic Simulations},
   author = {Naethe Motta, Pedro and Raia Neto, M{\'a}rio and Prather, Cora and C{\'a}rdenas-Avenda{\~n}o, Alejandro},
   journal = {The Astrophysical Journal},
@@ -31,8 +33,43 @@
   abstract = {The advent of high-fidelity imaging of supermassive black holes calls for efficient and robust data analysis methods. In this work, we use Jipole, a differentiable, ipole-based radiative transfer code, to enable gradient-based analyses of images generated from state-of-the-art general relativistic magnetohydrodynamic (GRMHD) simulations. We compute image sensitivities, i.e., pixel-wise derivatives of the intensity with respect to model parameters, which form the Jacobian of the forward model and define a local map from parameter space to image space. Using these sensitivities in a mock data analysis, we find that GRMHD-based images generate a structured error landscape for parameter fitting, with anisotropies and local minima, making parameter exploration nontrivial but still tractable when guided by gradient information. We characterize this landscape through the Jacobian and assess the feasibility and usefulness of gradient-based recovery under idealized, blurred, and noisy conditions. Our results show that automatic differentiation-computed image gradients can guide parameter exploration effectively, even in the presence of noise. These findings establish a basis for efficient, high-precision model--data comparisons in black hole imaging and motivate the integration of these sensitivities into advanced inference frameworks.}
 }
 
+@article{raia2025darkphotons,
+  abbr = {BSAB},
+  category = {national},
+  title = {Gravitational redshift, Shapiro delay, and the shadow of a Schwarzschild black hole with corrections given by dark photons},
+  author = {Raia Neto, M{\'a}rio and Botti, Luiz Claudio Lima},
+  journal = {Boletim da Sociedade Astron{\^o}mica Brasileira},
+  volume = {37},
+  number = {1},
+  pages = {244--245},
+  year = {2025},
+  html = {https://sab-astro.org.br/sab/publicacoes/boletim-da-sab-vol-37/},
+  pdf = {https://sab-astro.org.br/wp-content/uploads/2026/04/MarioRaiaNeto1.pdf},
+  preview = {sab2025_dark_photon_shadow.png},
+  bibtex_show = {true},
+  abstract = {We investigate gravitational redshift and Shapiro delay in a black hole metric with dark photon corrections (Yukawa and magnetic dipole) proposed by Övgün and Pantig (2025). We derive analytical corrections, showing they are exponentially suppressed by the dark photon mass, constraining the dark sector only in high-precision weak-field tests.}
+}
+
+@article{raia2025accretion,
+  abbr = {BSAB},
+  category = {national},
+  title = {Black Hole Accretion Disk Simulations},
+  author = {Raia Neto, M{\'a}rio and Botti, Luiz Claudio Lima},
+  journal = {Boletim da Sociedade Astron{\^o}mica Brasileira},
+  volume = {37},
+  number = {1},
+  pages = {246--247},
+  year = {2025},
+  html = {https://sab-astro.org.br/sab/publicacoes/boletim-da-sab-vol-37/},
+  pdf = {https://sab-astro.org.br/wp-content/uploads/2026/04/MarioRaiaNeto2.pdf},
+  preview = {sab2025_grmhd_mad.jpg},
+  bibtex_show = {true},
+  abstract = {Understanding the impact of magnetic field topology on the evolution of black hole accretion disks is essential for interpreting high-energy astrophysical phenomena such as jet formation and relativistic outflows. This work presents a comparative study of two different magnetic configurations, dipolar and multipolar, in the context of Magnetically Arrested Disks (MADs), using two-dimensional general relativistic magnetohydrodynamic (GRMHD) simulations carried out with the iharm3d code. Both setups are based on a modified Fishbone-Moncrief torus in Kerr spacetime. We analyze the time evolution of mass accretion rate, magnetic flux, angular momentum flux, and energy extraction efficiency. The results show that dipolar configurations lead to a more stable and efficient MAD state, whereas multipolar topologies generate irregular accretion patterns and lower energy extraction.}
+}
+
 @article{perez2023generalized,
   abbr = {EPJC},
+  category = {international},
   title = {A new solution for a generalized cosmological wormhole},
   author = {P{\'e}rez, Daniela and Raia Neto, M{\'a}rio},
   journal = {The European Physical Journal C},
@@ -53,6 +90,7 @@
 
 @article{raia2023shadow,
   abbr = {IJMPD},
+  category = {international},
   title = {The Shadow of Charged Traversable Wormholes},
   author = {Raia Neto, M{\'a}rio and P{\'e}rez, Daniela and Pelle, Joaquin},
   journal = {International Journal of Modern Physics D},
@@ -73,6 +111,7 @@
 
 @article{raia2022rotating,
   abbr = {BSAB},
+  category = {national},
   title = {Rotating Spacetimes},
   author = {Raia Neto, M{\'a}rio and Botti, Luiz Claudio Lima},
   journal = {Boletim da Sociedade Astron{\^o}mica Brasileira},

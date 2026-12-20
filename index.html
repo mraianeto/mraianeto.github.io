@@ -24,7 +24,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261226">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261227">
     <!-- Theme (must run before the page is painted) -->
     <script src="/assets/js/theme.js?v=20261125b"></script>
   </head>
@@ -62,7 +62,8 @@
     <!-- Content -->
     <div class="container mt-5" role="main">
       <div class="post">
-        <header class="post-header">
+        <!-- name and positions in a small square box (.about-header in main.css) -->
+        <header class="post-header about-header">
           <h1 class="post-title"><span class="font-weight-bold">Mário</span> Raia Neto</h1>
           <p class="desc"><em>
             Physicist | <a href="https://www.df.ufscar.br/" target="_blank" rel="noopener noreferrer">UFSCar</a><br>
@@ -143,7 +144,7 @@
           </div>
 
           <!-- Kerr geodesics (assets/js/kerr-geodesics.js) -->
-          <h2 id="kerr-geodesics">Fun: Kerr Geodesics</h2>
+          <h2 id="kerr-geodesics"><span class="plasma-title">Fun: Kerr Geodesics</span></h2>
           <p>Equatorial light rays and test particles around a rotating black hole, integrated live in your browser.</p>
           <div class="kerr">
             <div class="kerr-card">
@@ -261,7 +262,7 @@
           </div>
 
           <!-- Accretion disks (assets/js/accretion-disk.js; maps from tools/make_disk_maps.py) -->
-          <h2 id="accretion-disks">Fun: Black Hole Accretion Disks</h2>
+          <h2 id="accretion-disks"><span class="plasma-title">Fun: Black Hole Accretion Disks</span></h2>
           <p>A Novikov–Thorne thin disk around a rotating black hole, as a distant observer sees it. The images were pre-rendered with the general-relativistic ray tracer <a href="https://github.com/moscibrodzka/ipole" target="_blank" rel="noopener noreferrer">ipole</a>; change the spin, the inclination and the disk parameters below.</p>
           <div class="kerr disk" id="disk-widget">
             <div class="kerr-card">
@@ -365,7 +366,7 @@
 
     <!-- JavaScripts -->
     <script src="/assets/js/common.js?v=20261125b" defer></script>
-    <script src="/assets/js/bibliography.js?v=20261219" defer></script>
+    <script src="/assets/js/bibliography.js?v=20261227" defer></script>
     <script src="/assets/js/kerr-geodesics.js?v=20261125b" defer></script>
     <script src="/assets/js/accretion-disk.js?v=20261125b" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" integrity="sha384-Wuix6BuhrWbjDBs24bXrjf4ZQ5aFeFWBuKkFekO2t8xFU0iNaLQfp2K6/1Nxveei" crossorigin="anonymous" async></script>
