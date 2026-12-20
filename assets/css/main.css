@@ -517,7 +517,8 @@ footer.fixed-bottom a:hover {
 }
 
 /* publications page: "Refereed, international" and "Refereed, national" (data-group-by="category"),
-   in the plasma coral of the cv subheadings; the national entries slightly smaller */
+   in the plasma coral of the cv subheadings; the text of the national entries slightly smaller
+   (their preview images keep the full size) */
 .publications h2.bibliography-category {
   margin-top: 3rem;
   margin-bottom: -0.5rem;
@@ -540,11 +541,6 @@ html[data-theme="dark"] .publications h2.bibliography-category {
   font-size: 0.9rem;
 }
 
-@media (min-width: 576px) {
-  .publications ol.bibliography.national li .preview {
-    width: 85%;
-  }
-}
 
 .publications ol.bibliography {
   list-style: none;
