@@ -23,7 +23,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261219">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261220">
     <!-- Theme (must run before the page is painted) -->
     <script src="/assets/js/theme.js?v=20261125b"></script>
   </head>
@@ -65,14 +65,16 @@
         <header class="post-header">
           <h1 class="post-title">
             cv
-            <a href="/assets/pdf/cv.pdf" target="_blank" rel="noopener noreferrer" class="float-right" title="Download the CV as PDF"><i class="fa-solid fa-file-pdf"></i></a>
+            <!-- The ?v= stamp, the file name and the date below are set by tools/make_cv_pdf.py at every build,
+                 so phones and browsers never show a cached old PDF. -->
+            <a href="/assets/pdf/cv.pdf?v=f3a689b7bc" download="Mario_Raia_Neto_CV_2026-12-20.pdf" class="float-right" title="Download the CV as PDF"><i class="fa-solid fa-file-pdf"></i></a>
           </h1>
-          <p class="post-description">The full CV is also available as a <a href="/assets/pdf/cv.pdf" target="_blank" rel="noopener noreferrer">PDF</a>.</p>
+          <p class="post-description">The full CV is also available as a <a href="/assets/pdf/cv.pdf?v=f3a689b7bc" target="_blank" rel="noopener noreferrer">PDF</a> (updated <span class="cv-updated">December 20, 2026</span>).</p>
         </header>
         <article>
           <!-- Rendered from assets/json/cv.json by assets/js/cv.js -->
           <div class="cv" data-cv="/assets/json/cv.json">
-            <noscript><p>This page needs JavaScript. Download the <a href="/assets/pdf/cv.pdf">PDF CV</a> instead.</p></noscript>
+            <noscript><p>This page needs JavaScript. Download the <a href="/assets/pdf/cv.pdf?v=f3a689b7bc">PDF CV</a> instead.</p></noscript>
           </div>
         </article>
       </div>
@@ -80,6 +82,6 @@
 
     <!-- JavaScripts -->
     <script src="/assets/js/common.js?v=20261125b" defer></script>
-    <script src="/assets/js/cv.js?v=20261125b" defer></script>
+    <script src="/assets/js/cv.js?v=20261220" defer></script>
   </body>
 </html>

@@ -327,8 +327,11 @@
     "type": "time_table",
     "contents": [
       {
-        "title": "Current research",
-        "maindescription": "The Penrose process in black holes immersed in external magnetic fields; MHD simulations of relativistic jets; GRMHD simulations of black hole accretion disks."
+        "highlight": "Current projects",
+        "items": [
+          "Penrose processes in Kerr-like black holes with external magnetic field",
+          "∼10² kpc MHD simulations of black hole jets and horizon-scale GRMHD simulations of accretion disks"
+        ]
       },
       {"subheading": "Undergraduate research, national supervision"},
       {

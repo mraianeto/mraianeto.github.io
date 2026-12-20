@@ -10,7 +10,7 @@
  * is provided "as is", without warranty of any kind.
  *
  * Sections: themes · layout · typography · navbar · profile · news · social ·
- * footer · publications · cv · code · kerr geodesics widget.
+ * footer · publications · cv · code · kerr geodesics widget · phones and tablets.
  ******************************************************************************/
 
 /* ---------------------------------------------------------------------------
@@ -239,6 +239,12 @@ html[data-theme="dark"] table {
   border-bottom: 1px solid var(--global-divider-color);
   background-color: var(--global-bg-color);
   opacity: 0.95;
+}
+
+/* the open mobile menu is opaque: the page title must not show through it */
+.navbar:has(.navbar-collapse.show) {
+  opacity: 1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 .navbar.navbar-light a:hover {
@@ -683,6 +689,62 @@ footer.fixed-bottom a:hover {
   letter-spacing: 0.05em;
   color: var(--global-text-color-light);
   padding-top: 1rem;
+}
+
+/* Highlighted box in a time_table: { "highlight": "title", "items": [...] }, one item per row. */
+.cv .cv-highlight {
+  position: relative;
+  padding: 0.8rem 1rem 0.8rem 1.4rem;
+  border-radius: 0.375rem;
+  background-color: rgba(38, 152, 186, 0.08);
+  overflow: hidden;
+}
+
+.cv .cv-highlight::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: var(--global-theme-color);
+}
+
+.cv .cv-highlight-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--global-theme-color);
+  margin-bottom: 0.2rem;
+}
+
+.cv .cv-highlight-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cv .cv-highlight-list li {
+  position: relative;
+  padding: 0.5rem 0 0.5rem 1.6rem;
+  font-weight: 400;
+  color: var(--global-text-color);
+}
+
+.cv .cv-highlight-list li + li {
+  border-top: 1px solid var(--global-divider-color);
+}
+
+.cv .cv-highlight-list li::before {
+  content: "\f061"; /* Font Awesome arrow-right */
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  left: 0.1rem;
+  top: 0.62rem;
+  font-size: 0.8rem;
+  color: var(--global-theme-color);
 }
 
 table.table-cv {
@@ -1203,4 +1265,166 @@ code {
 
 .disk .tip-swatch.dashed {
   border-top: 2px dashed var(--global-text-color-light);
+}
+
+/* ---------------------------------------------------------------------------
+ * Phones and tablets
+ * ------------------------------------------------------------------------- */
+
+/* On phones and tablets (narrow screens, or any touch screen) the profile photo
+   is cropped around the face (4:5) instead of the full-height portrait. */
+@media (max-width: 991.98px), (pointer: coarse) {
+  .profile img {
+    aspect-ratio: 4 / 5;
+    height: auto;
+    object-fit: cover;
+    object-position: 50% 45%;
+  }
+}
+
+/* Tablets */
+@media (min-width: 576px) and (max-width: 991.98px) {
+  .profile .more-info {
+    font-size: 0.8rem;
+  }
+}
+
+/* Phones */
+@media (max-width: 575.98px) {
+  /* the photo (at most 150 px wide) beside its caption, instead of across the screen */
+  .profile.float-right {
+    float: none !important;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 0 0 1.5rem;
+  }
+
+  .profile figure {
+    flex: 0 0 38%;
+    max-width: 150px;
+    margin: 0;
+  }
+
+  .profile .more-info {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    font-size: 0.78rem;
+  }
+
+  .profile .more-info p {
+    display: block;
+  }
+
+  /* justified text leaves wide gaps between words in a narrow column */
+  .post article p,
+  .cv .list-group-item div.ml-1,
+  .cv .card-intro,
+  .publications ol.bibliography li .hidden {
+    text-align: left;
+  }
+
+  /* news: the date above its text, in a taller box */
+  .news .table-responsive {
+    max-height: 75vh !important;
+    border-bottom: 1px solid var(--global-divider-color);
+    margin-bottom: 1rem;
+  }
+
+  .news table tr {
+    display: block;
+    padding: 0.4rem 0;
+  }
+
+  .news table th,
+  .news table td {
+    display: block;
+    width: auto !important;
+    padding: 0 0.3rem;
+  }
+
+  .news table th {
+    font-size: 0.85rem;
+    color: var(--global-text-color-light);
+  }
+
+  /* the social icons fit on one row */
+  .social .contact-icons {
+    font-size: 2.4rem;
+  }
+
+  .social .contact-icons a {
+    margin: 0 0.3rem;
+  }
+
+  /* publication and study previews: centred, at most 200 px tall */
+  .publications ol.bibliography li .abbr figure {
+    text-align: center;
+  }
+
+  .publications ol.bibliography li .preview {
+    width: auto;
+    max-width: 100%;
+    max-height: 200px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  /* cv: less nested padding, and the date badge on one line with the location */
+  .cv .card.p-3 {
+    padding: 0.85rem !important;
+  }
+
+  .cv .card .list-group-item {
+    padding: 0.75rem 0.25rem;
+  }
+
+  .cv .list-group-item > .row {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .cv .list-group-item > .row > [class*="col"] {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .cv .cv-date {
+    width: auto !important;
+    text-align: left !important;
+    margin-bottom: 0.35rem;
+  }
+
+  .cv .cv-date table,
+  .cv .cv-date tbody {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .cv .cv-date tr,
+  .cv .cv-date td {
+    display: block;
+  }
+
+  .cv .cv-date p.location {
+    margin: 0;
+  }
+
+  .cv .cv-date + div {
+    margin-top: 0 !important;
+  }
+
+  .cv .ml-1 {
+    margin-left: 0 !important;
+  }
+
+  .cv ul.items {
+    padding-left: 1.25rem;
+  }
+
+  .cv .cv-highlight {
+    padding: 0.7rem 0.75rem 0.7rem 1.15rem;
+  }
 }

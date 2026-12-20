@@ -4,6 +4,9 @@
     python3 tools/make_cv_pdf.py            writes assets/pdf/cv.pdf
     python3 tools/make_cv_pdf.py --tex      also keeps the generated cv.tex next to the build files
 
+It also stamps the PDF links of cv/index.html with the new file (?v=<hash>, a dated download name and
+the "updated" date), so phones and browsers do not keep showing a cached old PDF.
+
 Needs xelatex (TeX Live), the Lato font (/usr/share/fonts/truetype/lato) and Pillow (for the photo). The icon fonts
 (Academicons 1.9.4 and Font Awesome 6.5.2 Free, the versions the site loads) are downloaded once
 into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../resources/cv/build/.
@@ -11,15 +14,17 @@ into ../resources/cv/fonts/, outside the repository; the LaTeX build runs in ../
 The colours are matplotlib's "plasma" colormap, the usual one for GRMHD density and image maps.
 Sections appear in PDF_ORDER (the order of the original PDF CV); the web page keeps the JSON order.
 Strings in cv.json may contain the HTML the page uses (<a>, <em>, <b>, <u>, <br>, academicon <i>):
-they are converted to LaTeX here.
+they are converted to LaTeX here. A { "highlight": title, "items": [...] } entry becomes a shaded box.
 """
 import datetime
+import hashlib
 import html.parser
 import json
 import re
 import shutil
 import subprocess
 import sys
+import unicodedata
 import urllib.request
 from pathlib import Path
 
@@ -27,6 +32,7 @@ REPO = Path(__file__).resolve().parent.parent
 SITE = "https://mraianeto.github.io"
 DATA = REPO / "assets/json/cv.json"
 OUT = REPO / "assets/pdf/cv.pdf"
+PAGE = REPO / "cv/index.html"  # its links to the PDF get a version stamp
 WORK = REPO.parent / "resources/cv"
 FONTS = WORK / "fonts"
 BUILD = WORK / "build"
@@ -42,10 +48,10 @@ FONT_URLS = {
 
 PDF_ORDER = [
     "Education",
-    "Teaching Experience",
     "Publications",
     "Funding",
     "Research Projects",
+    "Teaching Experience",
     "Research Presentations and Scientific Events",
     "Distinguished Courses",
     "Advanced Courses",
@@ -89,6 +95,8 @@ def esc(s):
             out.append(r"\textasciicircum{}")
         elif ch == "\\":
             out.append(r"\textbackslash{}")
+        elif ch == "∼":  # "of the order of" (Lato has no U+223C)
+            out.append(r"$\sim$")
         else:
             out.append(ch)
     return "".join(out)
@@ -195,6 +203,8 @@ def place_tex(c):
 
 def entry_lines(c, compact=False):
     """Rough height of an entry in lines (for \\Needspace: entries and headings do not split from what follows)."""
+    if c.get("highlight"):
+        return 2 + sum(1 + len(i) // 95 for i in c.get("items", []))
     if compact:  # one paragraph of about 100 characters per line
         parts = [c.get(k, "") for k in ("title", "institution", "department", "location", "maindescription")]
         for d in c.get("description", []) + c.get("items", []):
@@ -234,6 +244,12 @@ def entry_tex(c, compact=False):
     return r"\Needspace{%d\baselineskip}" % min(lines + 1, 10) + "\n" + r"\item[%s]" % label + "\n" + "\n".join(parts)
 
 
+def highlight_tex(c):
+    """A shaded box with a plasma bar: its title, then one row per item, rows divided by a thin rule."""
+    rows = r"\cvhlrule ".join(r"\cvhlitem{%s}" % tex(i) for i in c.get("items", []))
+    return r"\Needspace{%d\baselineskip}" % (entry_lines(c) + 1) + "\n" + r"\begin{cvhighlight}{%s}%s\end{cvhighlight}" % (tex(c["highlight"]), rows)
+
+
 def section_tex(section):
     contents = section.get("contents", [])
     compact = section["title"] in COMPACT
@@ -242,7 +258,7 @@ def section_tex(section):
         nxt = next((c for c in contents[k:] if isinstance(c, dict) and not c.get("subheading")), None)
         return entry_lines(nxt, compact) if nxt else 1
 
-    lines = [r"\Needspace{%d\baselineskip}" % (need_after(0) + 4 + 2 * bool(section.get("intro"))), r"\cvsection{%s}" % esc(section["title"])]
+    lines = [r"\Needspace{%d\baselineskip}" % (need_after(0) + 3 + 2 * bool(section.get("intro"))), r"\cvsection{%s}" % esc(section["title"])]
     if section.get("intro"):
         lines.append(r"\cvintro{%s}" % tex(section["intro"]))
     if section["type"] == "list":
@@ -250,6 +266,12 @@ def section_tex(section):
         return "\n".join(lines)
     open_list = False
     for k, c in enumerate(contents):
+        if c.get("highlight"):
+            if open_list:
+                lines.append(r"\end{cventries}")
+                open_list = False
+            lines.append(highlight_tex(c))
+            continue
         if c.get("subheading"):
             if open_list:
                 lines.append(r"\end{cventries}")
@@ -314,6 +336,8 @@ PREAMBLE = r"""
 \newfontfamily\fabrands{fa-brands-400.ttf}[Path=@FONTS@/]
 \usepackage{graphicx,xcolor,tikz,enumitem,fancyhdr,lastpage,needspace,microtype,ragged2e}
 \usetikzlibrary{calc}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
 
 % ---- plasma colormap
 @COLORS@
@@ -411,6 +435,19 @@ PREAMBLE = r"""
   font=\scriptsize\bfseries](t){\href{#1}{\textcolor{pl3}{#2}}};}
 \newcommand\cvlinks[1]{\vspace{2.5pt}#1\par}
 
+% ---- highlighted box (e.g. current projects): light plasma tint, a plasma bar on the left, rows divided by rules
+\newenvironment{cvhighlight}[1]{%
+  \par\addvspace{3pt}%
+  \begin{tcolorbox}[enhanced, frame hidden, boxrule=0pt, arc=3pt, colback=pl2!5,
+      left=13pt, right=10pt, top=5pt, bottom=4.5pt, before skip=0pt, after skip=5pt,
+      overlay={\begin{scope}\clip[rounded corners=3pt] (frame.south west) rectangle (frame.north east);
+        \shade[shading=plasmabar] (frame.south west) rectangle ([xshift=3.4pt]frame.north west);\end{scope}}]
+  {\footnotesize\bfseries\color{pl4}\addfontfeature{LetterSpace=8}\MakeUppercase{#1}\par}\vspace{3pt}}%
+  {\end{tcolorbox}}
+\newcommand\cvhlitem[1]{{\fontsize{10.5}{13.5}\selectfont\RaggedRight\cvnohyph\hangindent=1.45em\hangafter=1
+  \noindent\makebox[1.45em][l]{\textcolor{pl5}{\footnotesize\fasolid\char"F061}}#1\par}}
+\newcommand\cvhlrule{\par\vspace{3.5pt}{\color{pl2!20}\hrule height 0.5pt}\vspace{3.5pt}}
+
 % ---- footer
 \pagestyle{fancy}
 \fancyhf{}
@@ -436,6 +473,22 @@ def build_tex(cv):
     )
     body = [header_tex(info)] + [section_tex(s) for s in ordered]
     return preamble + "\n\\begin{document}\n" + "\n\n".join(body) + "\n\\end{document}\n"
+
+
+def stamp_page_links(cv):
+    """Points the PDF links of cv/index.html at this build: ?v=<hash>, a dated download name, the date."""
+    digest = hashlib.sha256(OUT.read_bytes()).hexdigest()[:10]
+    page = PAGE.read_text()
+    if f"cv.pdf?v={digest}" in page:
+        return
+    today = datetime.date.today()
+    name = next(c["value"] for c in cv[0]["contents"] if c["name"] == "Full Name")
+    ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().replace(" ", "_")
+    page = re.sub(r'/assets/pdf/cv\.pdf(\?v=[0-9a-f]+)?"', f'/assets/pdf/cv.pdf?v={digest}"', page)
+    page = re.sub(r'download="[^"]*"', f'download="{ascii_name}_CV_{today:%Y-%m-%d}.pdf"', page)
+    page = re.sub(r'(<span class="cv-updated">)[^<]*(</span>)', rf"\g<1>{today:%B} {today.day}, {today.year}\g<2>", page)
+    PAGE.write_text(page)
+    print(f"stamped the PDF links of {PAGE.relative_to(REPO)} (v={digest})")
 
 
 def ensure_fonts():
@@ -470,6 +523,7 @@ def main():
         print("warning: characters missing from the fonts:", ", ".join(missing))
     shutil.copyfile(BUILD / "cv.pdf", OUT)
     print(f"wrote {OUT.relative_to(REPO)}" + (f" (LaTeX source: {BUILD / 'cv.tex'})" if keep_tex else ""))
+    stamp_page_links(cv)
 
 
 if __name__ == "__main__":

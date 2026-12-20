@@ -2,8 +2,9 @@
 //
 // The JSON follows al-folio's _data/cv.yml: a list of sections
 //   { "title": ..., "type": "map" | "time_table" | "list" | "nested_list", "contents": [...] }
-// Two small additions: a section may have an "intro" paragraph, and a time_table
-// may contain { "subheading": "..." } rows. Strings may contain HTML.
+// Three small additions: a section may have an "intro" paragraph, and a time_table
+// may contain { "subheading": "..." } rows and highlighted boxes
+// { "highlight": "Box title", "items": ["...", "..."] } (one item per row). Strings may contain HTML.
 (function () {
   const items = (list, cls) =>
     `<ul class="${cls}">${list
@@ -48,8 +49,15 @@
 
   function timeTableItem(c) {
     if (c.subheading) return `<li class="list-group-item list-group-subheading">${c.subheading}</li>`;
+    if (c.highlight)
+      return `<li class="list-group-item cv-highlight-item">
+        <div class="cv-highlight">
+          <div class="cv-highlight-title">${c.highlight}</div>
+          <ul class="cv-highlight-list">${(c.items || []).map((item) => `<li>${item}</li>`).join("")}</ul>
+        </div>
+      </li>`;
     const date = c.year
-      ? `<div class="col-xs-2 col-sm-2 col-md-2 text-center" style="width: 75px">
+      ? `<div class="col-xs-2 col-sm-2 col-md-2 text-center cv-date" style="width: 75px">
            <table class="table-cv"><tbody>
              <tr><td><span class="badge font-weight-bold danger-color-dark text-uppercase align-middle" style="min-width: 75px">${c.year}</span></td></tr>
              ${c.location ? `<tr><td><p class="location"><i class="fa-solid fa-location-dot iconlocation"></i> ${c.location}</p></td></tr>` : ""}
