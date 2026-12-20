@@ -252,6 +252,23 @@ html[data-theme="dark"] .about-header {
   margin-bottom: 0;
 }
 
+/* the links of the box (UFSCar, UFABC, UNICID) in the plasma colormap, as the "Fun" titles */
+.about-header .desc a {
+  padding-right: 0.08em; /* room for the slant of the last italic letter */
+  margin-right: -0.08em;
+  background-image: linear-gradient(90deg, #0d0887, #6a00a8 35%, #b12a90 70%, #e16462);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  text-decoration-color: #b12a90;
+}
+
+html[data-theme="dark"] .about-header .desc a {
+  background-image: linear-gradient(90deg, #b12a90, #e16462 30%, #fca636 70%, #f0f921);
+  text-decoration-color: #e16462;
+}
+
 /* About page: the "Fun" headings in the plasma colormap (the light end is left out
    on the light theme, the dark end on the dark theme, so the text stays readable) */
 .plasma-title {
