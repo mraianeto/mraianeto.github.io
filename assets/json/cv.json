@@ -32,8 +32,9 @@
       {"subheading": "Academic"},
       {
         "title": "Master in Theoretical Physics",
-        "institution": "Federal University of ABC (UFABC), São Paulo, Brazil",
+        "institution": "Federal University of ABC",
         "institution_url": "https://fisica.ufabc.edu.br/",
+        "institution_icon": "/assets/img/institutions/ufabc.png",
         "department": "Gravitation and Cosmology Group",
         "year": "2025 – present",
         "description": [
@@ -43,9 +44,10 @@
       },
       {
         "title": "Master in Astrophysics",
-        "institution": "University of the City of São Paulo (UNICID), São Paulo, Brazil",
+        "institution": "University of the City of São Paulo",
         "institution_url": "https://www.unicid.edu.br/mestrado-e-doutorado/mestrado-e-doutorado-em-astrofisica-e-fisica-computacional/",
-        "department": "Núcleo de Astrofísica (NAT)",
+        "institution_icon": "/assets/img/institutions/unicid.png",
+        "department": "Núcleo de Astrofísica",
         "year": "2026 – present",
         "description": [
           "Advisor: Prof. Anderson Caproni <a class=\"cv-id\" href=\"https://orcid.org/0000-0001-9707-3895\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"ORCID: Anderson Caproni\"><i class=\"ai ai-orcid\"></i></a>",
@@ -54,8 +56,9 @@
       },
       {
         "title": "Bachelor in Physics",
-        "institution": "Federal University of São Carlos (UFSCar), São Carlos, Brazil",
+        "institution": "Federal University of São Carlos, São Carlos, Brazil",
         "institution_url": "https://www.df.ufscar.br/",
+        "institution_icon": "/assets/img/institutions/ufscar.png",
         "department": "Department of Physics",
         "year": "2025",
         "completed": true,
@@ -67,8 +70,9 @@
       {"subheading": "Pedagogical"},
       {
         "title": "Specialization in Didactic-Pedagogical Processes for Distance Learning Courses",
-        "institution": "Virtual University of the State of São Paulo (UNIVESP), São Paulo, Brazil",
+        "institution": "Virtual University of the State of São Paulo",
         "institution_url": "https://univesp.br/",
+        "institution_icon": "/assets/img/institutions/univesp.png",
         "year": "2025 – present"
       }
     ]

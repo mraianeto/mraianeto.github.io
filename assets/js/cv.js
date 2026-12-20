@@ -66,19 +66,24 @@
            </tbody></table>
          </div>`
       : "";
-    // The university's name (up to its acronym) links to "institution_url" when there is one.
-    const cut = c.institution ? c.institution.indexOf(")") + 1 || c.institution.length : 0;
-    const institution =
-      c.institution && c.institution_url
-        ? `<a href="${c.institution_url}" target="_blank" rel="noopener noreferrer">${c.institution.slice(0, cut)}</a>${c.institution.slice(cut)}`
-        : c.institution;
-    const place =
-      c.institution || c.department
+    // The university's name (before the first comma) links to "institution_url" when there is one.
+    const cut = c.institution ? (c.institution.indexOf(", ") + 1 || c.institution.length + 1) - 1 : 0;
+    const instName = c.institution ? c.institution.slice(0, cut) : "";
+    const link = (inner, cls = "") =>
+      c.institution_url ? `<a href="${c.institution_url}"${cls} target="_blank" rel="noopener noreferrer">${inner}</a>` : inner;
+    const institution = c.institution ? link(instName) + c.institution.slice(cut) : "";
+    // With a university logo ("institution_icon", as in Education): one line, as in the PDF:
+    // name, small linked logo, the rest of the place · department or group.
+    const logoPlace = c.institution_icon
+      ? `<div class="cv-inst ml-1 ml-md-4">${link(instName)}${link(`<img src="${c.institution_icon}" alt="Logo of ${instName}">`, ' class="cv-inst-logo"')}${c.institution.slice(cut)}${c.department ? `<span class="cv-inst-sep"> · </span><span class="cv-inst-dept">${c.department}</span>` : ""}</div>`
+      : "";
+    const place = logoPlace ||
+      (c.institution || c.department
         ? `<table class="table-cv ml-1 ml-md-4 institution"><tbody>
              ${c.institution ? `<tr><td style="vertical-align: top; text-align: center" class="institution"><i class="fa-solid fa-building-columns iconinstitution"></i></td><td class="institution">${institution}</td></tr>` : ""}
              ${c.department ? `<tr><td style="vertical-align: top; text-align: center" class="department"><i class="fa-regular fa-circle-dot icondepartment"></i></td><td class="department">${c.department}</td></tr>` : ""}
            </tbody></table>`
-        : "";
+        : "");
     // A finished degree: icon, year and title in a tinted bar above the details.
     const completedBar = c.completed
       ? `<div class="row cv-completed-bar">

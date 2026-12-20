@@ -804,7 +804,7 @@ html[data-theme="dark"] .cv .cv-gradient-text {
 }
 
 /* Education (as in the PDF): degree names in plasma purple, the university in the text colour
-   with its icon and its link, the department or group in italic grey, advisor and dissertation in grey. */
+   with its logo and its link, the department or group in italic grey, advisor and dissertation in grey. */
 .cv .cv-card-education h6.title {
   color: #6a00a8;
 }
@@ -813,22 +813,42 @@ html[data-theme="dark"] .cv .cv-card-education h6.title {
   color: #be3885;
 }
 
-.cv .cv-card-education i.iconinstitution,
-.cv .cv-card-education i.icondepartment {
-  color: #8f0da4;
+/* the university: its name, a small logo (in proportion, linked), the place, and the
+   department or group in italic grey */
+.cv .cv-inst {
+  margin-bottom: 0.75rem;
 }
 
-html[data-theme="dark"] .cv .cv-card-education i.iconinstitution,
-html[data-theme="dark"] .cv .cv-card-education i.icondepartment {
-  color: #cc4778;
-}
-
-.cv .cv-card-education td.institution a {
+.cv .cv-inst a {
   color: inherit;
 }
 
-.cv .cv-card-education td.department {
+.cv .cv-inst a.cv-inst-logo {
+  display: inline-block;
+  margin: 0 0.1rem 0 0.4rem;
+  line-height: 0;
+  vertical-align: -0.22em;
+}
+
+.cv .cv-inst-logo img {
+  height: 1.15em;
+  width: auto;
+}
+
+html[data-theme="dark"] .cv .cv-inst-logo img {
+  /* the logos have black and dark green parts: a small light tile keeps them visible */
+  padding: 1px 2px;
+  border-radius: 2px;
+  background-color: #ffffff;
+}
+
+.cv .cv-inst-sep {
+  color: var(--global-text-color-light);
+}
+
+.cv .cv-inst-dept {
   font-style: italic;
+  font-size: 0.9em;
   color: var(--global-text-color-light);
 }
 

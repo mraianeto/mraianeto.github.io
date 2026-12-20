@@ -194,14 +194,30 @@ def place_tex(c):
     return place
 
 
+def logo_file(c):
+    """The university logo of an entry ("institution_icon"), copied into the build folder
+    (the dots of the repository's folder name would confuse \\includegraphics)."""
+    if not c.get("institution_icon"):
+        return None
+    src = REPO / c["institution_icon"].lstrip("/")
+    name = "logo-" + src.name
+    shutil.copyfile(src, BUILD / name)
+    return name
+
+
 def institution_tex(c):
-    """Degree sections: the university (its name, with the acronym, linked) in black after an
-    institution icon, then the department or group in italic grey."""
-    inst = c.get("institution", "")
-    k = inst.find(")") + 1 or len(inst)
-    name, rest = tex(inst[:k]), tex(inst[k:])
-    if c.get("institution_url"):
-        name = r"\href{%s}{\textcolor{ink}{%s}}" % (esc_url(c["institution_url"]), name)
+    """Degree sections: the university's name in black and its small logo, both linked to
+    "institution_url", the rest of the place, then the department or group in italic grey."""
+    name, comma, rest = c.get("institution", "").partition(", ")
+    name, rest = tex(name), tex(comma + rest)
+    url = esc_url(c["institution_url"]) if c.get("institution_url") else None
+    logo = logo_file(c)
+    if url:
+        name = r"\href{%s}{\textcolor{ink}{%s}}" % (url, name)
+    if logo:
+        name += r"\cvlogo{%s}{%s}" % (url or "", logo)
+    else:
+        name = r"\makebox[1.3em][l]{\textcolor{pl3}{\fainstitution}}" + name
     line = name + rest
     if c.get("department"):
         line += r" \cvdot{} \cvdept{%s}" % tex(c["department"])
@@ -448,7 +464,10 @@ PREAMBLE = r"""
     \renewcommand\makelabel[1]{##1}}}{\end{list}}
 \newcommand\cvtitle[1]{{\bfseries\RaggedRight\cvnohyph #1\par}}
 \newcommand\cvdegree[1]{{\bfseries\color{pl2}\RaggedRight\cvnohyph #1\par}}
-\newcommand\cvinstitution[1]{{\small\RaggedRight\cvnohyph\leavevmode\makebox[1.3em][l]{\textcolor{pl3}{\fainstitution}}#1\par}}
+\newcommand\cvinstitution[1]{{\small\RaggedRight\cvnohyph\leavevmode#1\par}}
+% a university's logo after its name: small (a little taller than the capitals), in proportion, linked
+\newcommand\cvlogo[2]{\hspace{0.32em}\ifx\relax#1\relax\cvlogoimg{#2}\else\href{#1}{\cvlogoimg{#2}}\fi}
+\newcommand\cvlogoimg[1]{\raisebox{-0.2em}{\includegraphics[height=1.08em]{#1}}}
 \newcommand\cvdept[1]{{\itshape\color{muted}#1}}
 \newcommand\cvplace[1]{\leavevmode\textcolor{muted}{\small #1}\par}
 \newcommand\cvtext[1]{{\small #1}\par}
