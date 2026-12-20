@@ -407,7 +407,7 @@ PREAMBLE = r"""
 \color{ink}
 \setlength\parindent{0pt}
 \setlength\emergencystretch{1.5em}
-\linespread{1.03}
+\linespread{1.0}
 \newcommand\cvself[1]{\textbf{#1}}
 \newcommand\cvid[2]{\href{#1}{\textcolor{pl3}{\small #2}}}
 
@@ -441,7 +441,7 @@ PREAMBLE = r"""
 
 % ---- sections
 \newcommand\cvsection[1]{%
-  \par\addvspace{8pt}%
+  \par\addvspace{6pt}%
   \noindent\raisebox{-0.5pt}{\tikz\shade[shading=plasmabar] (0,0) rectangle (3.4pt,11pt);}\hspace{7pt}%
   {\large\bfseries\color{pl0}\addfontfeature{LetterSpace=6}\MakeUppercase{#1}}\hspace{9pt}%
   {\color{rulecol}\leaders\hbox{\rule[0.32em]{1pt}{0.8pt}}\hfill}\par\nobreak\vspace{3pt}\nobreak}
@@ -459,7 +459,7 @@ PREAMBLE = r"""
 \newenvironment{cventries}[1][]{\begin{list}{}{%
     \setlength\labelwidth{\cvdatewidth}\setlength\labelsep{0.42cm}%
     \setlength\leftmargin{\dimexpr\cvdatewidth+0.42cm\relax}%
-    \ifx\relax#1\relax\setlength\itemsep{4pt}\else\setlength\itemsep{1.5pt}\fi
+    \ifx\relax#1\relax\setlength\itemsep{3pt}\else\setlength\itemsep{1.5pt}\fi
     \setlength\topsep{1pt}\setlength\parsep{0pt}\setlength\partopsep{0pt}%
     \renewcommand\makelabel[1]{##1}}}{\end{list}}
 \newcommand\cvtitle[1]{{\bfseries\RaggedRight\cvnohyph #1\par}}
