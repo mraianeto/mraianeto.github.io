@@ -252,6 +252,11 @@ html[data-theme="dark"] .about-header {
   margin-bottom: 0;
 }
 
+/* About page: room between its sections (selected publications, news, the "Fun" widgets) */
+.about-header + article > h2 {
+  margin-top: 3.5rem;
+}
+
 /* About page: the "Fun" headings in the plasma colormap (the light end is left out
    on the light theme, the dark end on the dark theme, so the text stays readable) */
 .plasma-title {
@@ -1755,6 +1760,10 @@ code {
 
 /* Phones */
 @media (max-width: 575.98px) {
+  .about-header + article > h2 {
+    margin-top: 2.75rem;
+  }
+
   /* the name box: less padding, so the name keeps to one line */
   .about-header {
     padding: 0.7rem 0.9rem;
