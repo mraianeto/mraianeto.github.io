@@ -227,18 +227,20 @@ html[data-theme="dark"] table {
   font-size: 2rem;
 }
 
-/* About page: the name and positions in a small box with square corners */
+/* About page: the name and positions in a small box with square corners and a plasma
+   border (without the yellow end on the light theme, where it would not show) */
 .about-header {
   display: inline-block;
   max-width: 100%;
   margin-bottom: 1.75rem;
   padding: 0.85rem 1.4rem;
-  border: 1px solid rgba(106, 0, 168, 0.35);
+  border: 2px solid transparent;
+  border-image: linear-gradient(135deg, #0d0887, #6a00a8 25%, #b12a90 50%, #e16462 75%, #fca636) 1;
   border-radius: 0;
 }
 
 html[data-theme="dark"] .about-header {
-  border-color: rgba(204, 71, 120, 0.5);
+  border-image: linear-gradient(135deg, #6a00a8, #b12a90 25%, #e16462 50%, #fca636 75%, #f0f921) 1;
 }
 
 .about-header .post-title {
