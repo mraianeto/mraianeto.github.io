@@ -24,7 +24,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261232">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261235">
     <!-- Theme (must run before the page is painted) -->
     <script src="/assets/js/theme.js?v=20261125b"></script>
   </head>
@@ -94,24 +94,13 @@
           </div>
 
           <!-- Equation of the semester: change it each semester (TeX between \[ \] and \( \), rendered by MathJax) -->
-          <aside class="equation-box" aria-labelledby="equation-title">
-            <h3 class="equation-title" id="equation-title"><span class="plasma-title">Equation of the Semester</span></h3>
-            <p class="equation-name">The Kerr metric, in Boyer–Lindquist coordinates \((t, r, \theta, \phi)\), with \(G = c = 1\):</p>
-            <div class="equation-math">
-              \[
-              \begin{aligned}
-              g = {} & -\left(1 - \frac{2Mr}{\Sigma}\right) dt \otimes dt \\
-                & - \frac{2Mar\sin^2\theta}{\Sigma}\left(dt \otimes d\phi + d\phi \otimes dt\right) \\
-                & + \frac{\Sigma}{\Delta}\, dr \otimes dr + \Sigma\, d\theta \otimes d\theta \\
-                & + \left(r^2 + a^2 + \frac{2Ma^2 r \sin^2\theta}{\Sigma}\right) \sin^2\theta\, d\phi \otimes d\phi ,
-              \end{aligned}
-              \]
-              \[
-              \Sigma = r^2 + a^2\cos^2\theta , \qquad \Delta = r^2 - 2Mr + a^2 .
-              \]
-            </div>
-            <p class="equation-note">\(M\) is the mass of the black hole and \(a = J/M\) its angular momentum per unit mass.</p>
-          </aside>
+          <div class="equation-wrap">
+            <aside class="equation-box" aria-labelledby="equation-title">
+              <h3 class="equation-title" id="equation-title"><span class="plasma-title">Equation of the Semester: Kerr Metric</span></h3>
+              <div class="equation-math">\[ g = -\left(1 - \frac{2Mr}{\Sigma}\right) dt \otimes dt - \frac{2Mar\sin^2\theta}{\Sigma} \left(dt \otimes d\phi + d\phi \otimes dt\right) + \frac{\Sigma}{\Delta}\, dr \otimes dr + \Sigma\, d\theta \otimes d\theta + \left(r^2 + a^2 + \frac{2Ma^2 r \sin^2\theta}{\Sigma}\right) \sin^2\theta\, d\phi \otimes d\phi \]</div>
+              <p class="equation-note">Boyer–Lindquist coordinates, \(G = c = 1\): \(\Sigma = r^2 + a^2\cos^2\theta\), \(\Delta = r^2 - 2Mr + a^2\), mass \(M\), spin \(a = J/M\).</p>
+            </aside>
+          </div>
 
           <!-- Selected papers: entries with selected = {true} in assets/bibliography/papers.bib -->
           <h2><a href="/publications/" style="color: inherit">selected publications</a></h2>

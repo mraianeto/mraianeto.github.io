@@ -266,14 +266,23 @@ html[data-theme="dark"] .plasma-title {
   background-image: linear-gradient(90deg, #b12a90, #e16462 30%, #f2844b 55%, #fca636 80%, #f0f921);
 }
 
-/* About page: "Equation of the Semester": slightly rounded box with a plasma border (a gradient
-   background under an opaque fill, since border-image ignores rounded corners) and a purple fill */
-.equation-box {
+/* About page: "Equation of the Semester": a small, slightly rounded box with a plasma border
+   (a gradient background under an opaque fill, since border-image ignores rounded corners) and a
+   purple fill; the equation on one line, its size following the width of the page (container
+   units: the box wraps it), down to 9px, below which it scrolls inside the box */
+.equation-wrap {
+  container-type: inline-size;
   clear: both;
-  margin: 1.5rem 0 2.25rem;
-  padding: 1rem 1.25rem 0.8rem;
-  border: 2px solid transparent;
-  border-radius: 0.5rem;
+  margin: 1.25rem 0 2rem;
+  text-align: center; /* the box, its title and its note centred */
+}
+
+.equation-box {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.55rem 0.9rem 0.5rem;
+  border: 1.5px solid transparent;
+  border-radius: 0.4rem;
   background:
     linear-gradient(#f6f0fb, #f6f0fb) padding-box,
     linear-gradient(135deg, #0d0887, #6a00a8 25%, #b12a90 50%, #e16462 75%, #fca636) border-box;
@@ -286,15 +295,15 @@ html[data-theme="dark"] .equation-box {
 }
 
 .equation-box .equation-title {
-  margin: 0 0 0.3rem;
-  font-size: 1.35rem;
+  margin: 0;
+  font-size: 1rem;
   font-weight: 400;
 }
 
 .post article .equation-box p {
   margin: 0;
-  text-align: left;
-  font-size: 0.85rem;
+  text-align: center;
+  font-size: 0.72rem;
   color: #5c5872;
 }
 
@@ -303,12 +312,14 @@ html[data-theme="dark"] .post article .equation-box p {
 }
 
 .equation-box .equation-math {
+  font-size: 12.5px;
+  font-size: clamp(9px, calc(1.47cqi - 0.5px), 12.5px);
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .equation-box .equation-math mjx-container[display="true"] {
-  margin: 0.7em 0 !important;
+  margin: 0.35em 0 !important;
 }
 
 .post-title .float-right:hover {
@@ -1739,13 +1750,9 @@ code {
     padding: 0.7rem 0.9rem;
   }
 
-  /* the equation box: less padding, and the formula a little smaller (it scrolls if still too wide) */
+  /* the equation box: a little less padding */
   .equation-box {
-    padding: 0.8rem 0.8rem 0.65rem;
-  }
-
-  .equation-box .equation-math {
-    font-size: 0.75rem;
+    padding: 0.5rem 0.65rem 0.45rem;
   }
 
   /* the photo (at most 150 px wide) beside its caption, instead of across the screen */
