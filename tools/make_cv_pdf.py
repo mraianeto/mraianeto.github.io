@@ -377,6 +377,8 @@ PREAMBLE = r"""
 @COLORS@
 \colorlet{ink}{pl0!35!black}
 \definecolor{muted}{HTML}{5C5872}
+\colorlet{subcol}{pl6!88!black}      % subheadings (ACADEMIC, REFEREED, NATIONAL, ...): plasma coral, apart from the dates
+\definecolor{deptcol}{HTML}{2F2C42}  % departments and research groups: near-black, darker than the grey details
 \colorlet{rulecol}{pl2!18}
 \pgfdeclarehorizontalshading{plasma}{100bp}{@STOPS@}
 \pgfdeclareverticalshading{plasmabar}{100bp}{color(0bp)=(pl8); color(50bp)=(pl4); color(100bp)=(pl0)}
@@ -447,7 +449,7 @@ PREAMBLE = r"""
   {\color{rulecol}\leaders\hbox{\rule[0.32em]{1pt}{0.8pt}}\hfill}\par\nobreak\vspace{3pt}\nobreak}
 \newcommand\cvintro[1]{\leavevmode{\small\itshape\color{muted}#1\par}\nobreak\vspace{2pt}\nobreak}
 \newcommand\cvsub[1]{\par\addvspace{4pt}%
-  \leavevmode{\footnotesize\bfseries\color{pl4}\addfontfeature{LetterSpace=8}\MakeUppercase{#1}\par}\nobreak\vspace{2pt}\nobreak}
+  \leavevmode{\footnotesize\bfseries\color{subcol}\addfontfeature{LetterSpace=8}\MakeUppercase{#1}\par}\nobreak\vspace{2pt}\nobreak}
 
 % ---- entries: date column on the left, content on the right
 \newlength\cvdatewidth \setlength\cvdatewidth{2.15cm}
@@ -468,7 +470,7 @@ PREAMBLE = r"""
 % a university's logo after its name: small (a little taller than the capitals), in proportion, linked
 \newcommand\cvlogo[2]{\hspace{0.32em}\ifx\relax#1\relax\cvlogoimg{#2}\else\href{#1}{\cvlogoimg{#2}}\fi}
 \newcommand\cvlogoimg[1]{\raisebox{-0.2em}{\includegraphics[height=1.08em]{#1}}}
-\newcommand\cvdept[1]{{\itshape\color{muted}#1}}
+\newcommand\cvdept[1]{{\itshape\color{deptcol}#1}}
 \newcommand\cvplace[1]{\leavevmode\textcolor{muted}{\small #1}\par}
 \newcommand\cvtext[1]{{\small #1}\par}
 \newcommand\cvbullet{\raisebox{0.28ex}{\tikz\fill[pl5] (0,0) circle (1.05pt);}}

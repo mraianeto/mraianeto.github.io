@@ -688,8 +688,12 @@ footer.fixed-bottom a:hover {
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--global-text-color-light);
+  color: #c65856; /* plasma coral, as in the PDF */
   padding-top: 1rem;
+}
+
+html[data-theme="dark"] .cv .list-group-subheading {
+  color: #e16462;
 }
 
 /* Highlighted box in a time_table: { "highlight": "title", "items": [...] }, one item per row. */
@@ -849,7 +853,11 @@ html[data-theme="dark"] .cv .cv-inst-logo img {
 .cv .cv-inst-dept {
   font-style: italic;
   font-size: 0.9em;
-  color: var(--global-text-color-light);
+  color: #4a4a4a; /* darker than the grey advisor and dissertation lines */
+}
+
+html[data-theme="dark"] .cv .cv-inst-dept {
+  color: #bdbdbd;
 }
 
 .cv .cv-card-education ul.items li,
