@@ -66,10 +66,16 @@
            </tbody></table>
          </div>`
       : "";
+    // The university's name (up to its acronym) links to "institution_url" when there is one.
+    const cut = c.institution ? c.institution.indexOf(")") + 1 || c.institution.length : 0;
+    const institution =
+      c.institution && c.institution_url
+        ? `<a href="${c.institution_url}" target="_blank" rel="noopener noreferrer">${c.institution.slice(0, cut)}</a>${c.institution.slice(cut)}`
+        : c.institution;
     const place =
       c.institution || c.department
         ? `<table class="table-cv ml-1 ml-md-4 institution"><tbody>
-             ${c.institution ? `<tr><td style="vertical-align: top; text-align: center" class="institution"><i class="fa-solid fa-building-columns iconinstitution"></i></td><td class="institution">${c.institution}</td></tr>` : ""}
+             ${c.institution ? `<tr><td style="vertical-align: top; text-align: center" class="institution"><i class="fa-solid fa-building-columns iconinstitution"></i></td><td class="institution">${institution}</td></tr>` : ""}
              ${c.department ? `<tr><td style="vertical-align: top; text-align: center" class="department"><i class="fa-regular fa-circle-dot icondepartment"></i></td><td class="department">${c.department}</td></tr>` : ""}
            </tbody></table>`
         : "";
@@ -112,7 +118,7 @@
         const id = entry.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
         const body = RENDERERS[entry.type] ? RENDERERS[entry.type](entry) : entry.contents;
         return `<a class="anchor" id="${id}"></a>
-          <div class="card mt-3 p-3">
+          <div class="card mt-3 p-3 cv-card-${id}">
             <h3 class="card-title font-weight-medium">${entry.title}</h3>
             ${entry.intro ? `<p class="card-intro">${entry.intro}</p>` : ""}
             <div>${body}</div>

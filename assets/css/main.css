@@ -803,6 +803,41 @@ html[data-theme="dark"] .cv .cv-gradient-text {
   background-image: linear-gradient(90deg, #cc4778, #f2844b 40%, #fca636 70%, #f0f921);
 }
 
+/* Education (as in the PDF): degree names in plasma purple, the university in the text colour
+   with its icon and its link, the department or group in italic grey, advisor and dissertation in grey. */
+.cv .cv-card-education h6.title {
+  color: #6a00a8;
+}
+
+html[data-theme="dark"] .cv .cv-card-education h6.title {
+  color: #be3885;
+}
+
+.cv .cv-card-education i.iconinstitution,
+.cv .cv-card-education i.icondepartment {
+  color: #8f0da4;
+}
+
+html[data-theme="dark"] .cv .cv-card-education i.iconinstitution,
+html[data-theme="dark"] .cv .cv-card-education i.icondepartment {
+  color: #cc4778;
+}
+
+.cv .cv-card-education td.institution a {
+  color: inherit;
+}
+
+.cv .cv-card-education td.department {
+  font-style: italic;
+  color: var(--global-text-color-light);
+}
+
+.cv .cv-card-education ul.items li,
+.cv .cv-card-education ul.items .item,
+.cv .cv-card-education ul.items .item em {
+  color: var(--global-text-color-light);
+}
+
 table.table-cv {
   background-color: transparent !important;
 }

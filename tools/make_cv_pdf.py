@@ -61,6 +61,11 @@ PDF_ORDER = [
     "Scientific Societies",
 ]
 
+# Sections of degrees: purple titles, the university in black with an icon and its link
+# ("institution_url"), the department or group in italic grey, and the details (advisor,
+# dissertation) in grey.
+DEGREES = {"Education"}
+
 # Sections set one entry per line (title — place · details), like the lists of the original PDF.
 COMPACT = {
     "Teaching Experience",
@@ -173,7 +178,7 @@ def tex(s):
 
 # --------------------------------------------------------------- sections
 
-def items_tex(items):
+def items_tex(items, muted=False):
     rows = []
     for item in items:
         if isinstance(item, dict) and item.get("contents"):
@@ -181,7 +186,8 @@ def items_tex(items):
             rows.append(r"\item %s" % tex(item["title"]) + "\n" + r"\begin{cvenum}" + "\n" + sub + "\n" + r"\end{cvenum}")
         else:
             rows.append(r"\item %s" % tex(item))
-    return r"\begin{cvitems}" + "\n" + "\n".join(rows) + "\n" + r"\end{cvitems}"
+    body = r"\begin{cvitems}" + "\n" + "\n".join(rows) + "\n" + r"\end{cvitems}"
+    return r"{\color{muted}" + body + "}" if muted else body
 
 
 def inline_items(items):
@@ -202,6 +208,22 @@ def place_tex(c):
     return place
 
 
+def institution_tex(c):
+    """Degree sections: the university (its name, with the acronym, linked) in black after an
+    institution icon, then the department or group in italic grey."""
+    inst = c.get("institution", "")
+    k = inst.find(")") + 1 or len(inst)
+    name, rest = tex(inst[:k]), tex(inst[k:])
+    if c.get("institution_url"):
+        name = r"\href{%s}{\textcolor{ink}{%s}}" % (esc_url(c["institution_url"]), name)
+    line = name + rest
+    if c.get("department"):
+        line += r" \cvdot{} \cvdept{%s}" % tex(c["department"])
+    if c.get("location"):
+        line += r" \cvdot{} \cvloc{%s}" % esc(c["location"])
+    return r"\cvinstitution{%s}" % line
+
+
 def entry_lines(c, compact=False):
     """Rough height of an entry in lines (for \\Needspace: entries and headings do not split from what follows)."""
     if c.get("highlight"):
@@ -214,7 +236,7 @@ def entry_lines(c, compact=False):
     return 1 + bool(place_tex(c)) + -(-len(c.get("maindescription", "")) // 100) + len(c.get("description", [])) + bool(c.get("linkitems"))
 
 
-def entry_tex(c, compact=False):
+def entry_tex(c, compact=False, degree=False):
     label = r"\cvdate{%s}" % esc(c["year"]) if c.get("year") else ""
     if c.get("completed") and not compact:  # a finished degree: tinted bar, diploma icon, gradient title
         label = r"\cvdonedate{%s}" % esc(c.get("year", ""))
@@ -234,14 +256,15 @@ def entry_tex(c, compact=False):
     if c.get("title") and c.get("completed"):
         parts.append(r"\cvdonetitle{%s}" % tex(c["title"]))
     elif c.get("title"):
-        parts.append(r"\cvtitle{%s}" % tex(c["title"]))
-    place = place_tex(c)
-    if place:
-        parts.append(r"\cvplace{%s}" % place)
+        parts.append((r"\cvdegree{%s}" if degree else r"\cvtitle{%s}") % tex(c["title"]))
+    if degree and c.get("institution"):
+        parts.append(institution_tex(c))
+    elif place_tex(c):
+        parts.append(r"\cvplace{%s}" % place_tex(c))
     if c.get("maindescription"):
         parts.append(r"\cvtext{%s}" % tex(c["maindescription"]))
     if c.get("description"):
-        parts.append(items_tex(c["description"]))
+        parts.append(items_tex(c["description"], muted=degree))
     if c.get("items"):
         parts.append(items_tex(c["items"]))
     if c.get("linkitems"):
@@ -288,7 +311,7 @@ def section_tex(section):
         if not open_list:
             lines.append(r"\begin{cventries}" if not compact else r"\begin{cventries}[compact]")
             open_list = True
-        lines.append(entry_tex(c, compact))
+        lines.append(entry_tex(c, compact, degree=section["title"] in DEGREES))
     if open_list:
         lines.append(r"\end{cventries}")
     return "\n".join(lines)
@@ -400,17 +423,17 @@ PREAMBLE = r"""
     \draw[pl2!40, line width=0.8pt, rounded corners=4pt] (ph) rectangle ++(-\cvphotow,-\cvphotoh);
   \end{tikzpicture}%
   \begin{minipage}[t]{\cvleftw}
-    {\color{pl0}\fontsize{29}{32}\selectfont\textbf{#1} #2\par}
+    {\color{pl0}\fontsize{26}{29}\selectfont\textbf{#1} #2\par}
     \vspace{7pt}
     \tikz\shade[shading=plasma, rounded corners=1pt] (0,0) rectangle (4.2cm,2.4pt);\par
     \vspace{8pt}
-    {\fontsize{12.5}{16.5}\selectfont #3\par}
+    {\fontsize{11.5}{15}\selectfont #3\par}
     \vspace{7pt}
-    {\fontsize{10.5}{14.5}\selectfont\color{muted}#4\par}
+    {\fontsize{9.8}{13.5}\selectfont\color{muted}#4\par}
   \end{minipage}\par}
 \newcommand\cvcontact[3]{\mbox{\makebox[1.35em][l]{\textcolor{pl3}{#1}}\ifx\relax#2\relax #3\else\href{#2}{#3}\fi}}
 \newcommand\cvinfo[2]{\par\vspace{12pt}%
-  {\fontsize{10.5}{15.5}\selectfont\noindent
+  {\fontsize{9.8}{14.2}\selectfont\noindent
    \begin{minipage}[t]{0.5\cvleftw}#1\end{minipage}%
    \begin{minipage}[t]{0.5\cvleftw}#2\end{minipage}\par}\vspace{4pt}}
 
@@ -438,6 +461,9 @@ PREAMBLE = r"""
     \setlength\topsep{1pt}\setlength\parsep{0pt}\setlength\partopsep{0pt}%
     \renewcommand\makelabel[1]{##1}}}{\end{list}}
 \newcommand\cvtitle[1]{{\bfseries\RaggedRight\cvnohyph #1\par}}
+\newcommand\cvdegree[1]{{\bfseries\color{pl2}\RaggedRight\cvnohyph #1\par}}
+\newcommand\cvinstitution[1]{{\small\RaggedRight\cvnohyph\leavevmode\makebox[1.3em][l]{\textcolor{pl3}{\fainstitution}}#1\par}}
+\newcommand\cvdept[1]{{\itshape\color{muted}#1}}
 \newcommand\cvplace[1]{\leavevmode\textcolor{muted}{\small #1}\par}
 \newcommand\cvtext[1]{{\small #1}\par}
 \newcommand\cvbullet{\raisebox{0.28ex}{\tikz\fill[pl5] (0,0) circle (1.05pt);}}
