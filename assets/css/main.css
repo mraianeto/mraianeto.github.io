@@ -313,13 +313,23 @@ html[data-theme="dark"] .post article .equation-box p {
 
 .equation-box .equation-math {
   font-size: 12.5px;
-  font-size: clamp(9px, calc(1.47cqi - 0.5px), 12.5px);
+  font-size: clamp(9px, calc(1.44cqi - 0.5px), 12.5px);
   overflow-x: auto;
   overflow-y: hidden;
 }
 
 .equation-box .equation-math mjx-container[display="true"] {
   margin: 0.35em 0 !important;
+}
+
+/* the jet colours (assets/js/equation-jet.js) with a thin outline, so that the light middle of
+   the colormap reads on the light theme and its dark ends on the dark theme */
+.equation-box .equation-math mjx-math {
+  -webkit-text-stroke: 0.35px rgba(30, 20, 50, 0.6);
+}
+
+html[data-theme="dark"] .equation-box .equation-math mjx-math {
+  -webkit-text-stroke: 0.35px rgba(255, 255, 255, 0.5);
 }
 
 .post-title .float-right:hover {
