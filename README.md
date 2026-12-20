@@ -42,12 +42,13 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
 - **New paper:** add a BibTeX entry to `assets/bibliography/papers.bib`. The comment at the top of that file lists the extra fields (`abbr`, `abstract`, `arxiv`, `pdf`, `preview`, `bibtex_show`, `selected`, ...). Put the PDF in `assets/pdf/` and the thumbnail in `assets/img/publication_preview/`. `selected = {true}` also shows it on the about page.
 - **New report / study:** same, in `assets/bibliography/studies.bib`.
 - **Slides of a talk:** in `studies.bib`, give the entry
-  `slides_versions = {Full deck, 60 pages | slides/full.pdf}` (files in `assets/pdf/`). The entry gets a
+  `slides_versions = {Full deck, 66 pages | slides/full.pdf}` (files in `assets/pdf/`). The entry gets a
   **Slides** button; the box with the PDF reader and Download / Open-in-a-new-tab links stays closed until
   that button is clicked (`slides_open = {true}` would open it when the page loads). Several versions,
   `{label | file ; label | file ; ...}`, add a version picker; the first version is shown first.
-  The seminar currently shows only the 60-page deck, `slides/relativistic-disks-full-v2.pdf`, compiled from
-  `~/Desktop/AccretionDisksRadiativePresentation/presentation/00sstyle/00style_ipole/presentation_00style_white_ipole_v2.pdf`.
+  The seminar currently shows only the 66-page deck, `slides/relativistic-disks-full.pdf`, compiled from
+  `~/Desktop/AccretionDisksRadiativePresentation/presentation/00sstyle/00style_ipole/presentation_00style_white_ipole.pdf`
+  (the old address of the 60-page deck, `slides/relativistic-disks-full-v2.pdf`, redirects to it from `404.html`).
 - **CV:** edit `assets/json/cv.json`, then run `python3 tools/make_cv_pdf.py`, which rebuilds the downloadable `assets/pdf/cv.pdf` from the same data (XeLaTeX, Lato, the plasma colormap; see the comment at the top of the script) and stamps the PDF links of `cv/index.html` with the new file (`?v=<hash>`, a dated download name, the "updated" date), so phones do not show a cached old PDF. Commit both files. A highlighted box at the top of a `time_table` (as "Current projects" in Research Projects): `{"highlight": "Title", "items": ["...", "..."]}`, one item per row. Names of professors may carry ORCID / Lattes / Google Scholar icon links: `Name <a class="cv-id" href="..." title="ORCID: Name"><i class="ai ai-orcid"></i></a>` (`ai-lattes`, `ai-google-scholar`). Section types are `map`, `time_table`, `list` and `nested_list` (as in al-folio); strings may contain HTML. JSON does not allow trailing commas.
 - **Bio, photo, links:** in `index.html`. The navbar is repeated in each page (there is no footer), so a new menu item has to be added to all five HTML files.
 - **Colours:** the `:root` (light) and `html[data-theme="dark"]` blocks at the top of `assets/css/main.css`. Both themes use al-folio's cyan `#2698ba` as the accent colour.
