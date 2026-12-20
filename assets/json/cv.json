@@ -72,6 +72,16 @@
     "intro": "Full-semester subjects taken during my undergraduate studies, beyond the mandatory curriculum of the UFSCar bachelor’s degree. In some of them I was required to produce reports, deliver one-time lectures, or give presentations in order to be graded.",
     "contents": [
       {
+        "title": "Introduction to Black Hole Astrophysics",
+        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
+        "year": "2026",
+        "location": "Argentina",
+        "description": [
+          "Professors: Gustavo E. Romero and Florencia Vieyra",
+          "Presentation: <a href=\"/studies/\">A Brief on Black Hole Accretion Simulations and Black Hole Imaging</a>"
+        ]
+      },
+      {
         "title": "Numerical Simulations of Accretion Discs",
         "institution": "Nicolaus Copernicus Astronomical Center, Polish Academy of Sciences",
         "year": "2025",
@@ -84,7 +94,7 @@
       {
         "title": "Introduction to Magnetohydrodynamics",
         "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
-        "year": "2024 – present",
+        "year": "2024",
         "location": "Argentina",
         "description": [
           "Professors: Patricia Sallago <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=8Mt6cVsAAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: Patricia Sallago\"><i class=\"ai ai-google-scholar\"></i></a> and María Fernanda Montero <a class=\"cv-id\" href=\"https://scholar.google.com/citations?user=RmPe-O0AAAAJ\" target=\"_blank\" rel=\"noopener noreferrer\" title=\"Google Scholar: María Fernanda Montero\"><i class=\"ai ai-google-scholar\"></i></a>",
@@ -162,16 +172,6 @@
     "title": "Advanced Courses",
     "type": "time_table",
     "contents": [
-      {
-        "title": "Introduction to Black Hole Astrophysics",
-        "institution": "Facultad de Ciencias Astronómicas y Geofísicas, Universidad Nacional de La Plata (UNLP)",
-        "year": "2026",
-        "location": "Argentina",
-        "description": [
-          "Professors: Gustavo E. Romero and Florencia Vieyra",
-          "Presentation: <a href=\"/studies/\">A Brief on Black Hole Accretion Simulations and Black Hole Imaging</a>"
-        ]
-      },
       {
         "title": "Introduction to Group Theory",
         "institution": "State University of Rio de Janeiro (UERJ)",
