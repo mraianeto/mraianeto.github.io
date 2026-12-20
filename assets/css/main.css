@@ -390,6 +390,13 @@ html[data-theme="dark"] table {
   white-space: nowrap;
 }
 
+/* the first three items in full size; the older ones smaller and a little faded */
+.news table tr:nth-child(n + 4) th,
+.news table tr:nth-child(n + 4) td {
+  font-size: 0.875rem;
+  opacity: 0.8;
+}
+
 /* ---------------------------------------------------------------------------
  * Social (bottom of the about page)
  * ------------------------------------------------------------------------- */
@@ -1673,6 +1680,10 @@ code {
   .news table th {
     font-size: 0.85rem;
     color: var(--global-text-color-light);
+  }
+
+  .news table tr:nth-child(n + 4) th {
+    font-size: 0.78rem;
   }
 
   /* the social icons fit on one row */
