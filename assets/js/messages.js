@@ -1,20 +1,12 @@
-// Messages page: the contact form, sent to my e-mail by FormSubmit (https://formsubmit.co).
-//
-// With JavaScript the form goes through FormSubmit's AJAX endpoint and the page says whether it
-// worked (including FormSubmit's "this form needs activation" answer, which only happens until the
-// first message is confirmed from the inbox). Without JavaScript the form still works: it posts to
-// FormSubmit, which comes back to /messages/sent.html.
-//
-// The address is in the form's data-formsubmit attribute (index.html). After activation FormSubmit
-// offers a random alias for it, which can replace the address there and in the LaTeX editor.
+// Messages page: the contact form. Name and e-mail are optional (a message can be anonymous).
+// Sending is done by assets/js/messages-send.js: straight to my e-mail through my own mailer
+// (tools/messages-mailer.gs), or, while that is not set up, by opening the visitor's e-mail program.
 (function () {
   document.addEventListener("DOMContentLoaded", () => {
-    const form = document.querySelector("form.msg-form[data-formsubmit]");
-    if (!form) return;
+    const form = document.querySelector("form.msg-form");
+    if (!form || !window.sendWebsiteMessage) return;
     const status = form.querySelector(".msg-status");
     const button = form.querySelector("button[type=submit]");
-    const next = form.querySelector("input[name=_next]");
-    if (next) next.value = `${location.origin}/messages/sent.html`;
 
     function say(text, kind) {
       status.textContent = text;
@@ -25,30 +17,24 @@
       event.preventDefault();
       if (!form.reportValidity()) return;
       const data = Object.fromEntries(new FormData(form).entries());
-      if (data._honey) return; // a robot filled the hidden field
-      if (!data._subject) data._subject = "Message from mraianeto.github.io";
-      delete data._next;
       button.disabled = true;
       say("Sending…", "busy");
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 30000);
-        const response = await fetch(`https://formsubmit.co/ajax/${form.dataset.formsubmit}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify(data),
-          signal: controller.signal,
+        const result = await window.sendWebsiteMessage({
+          name: data.name,
+          email: data.email,
+          subject: data.subject,
+          message: data.message,
+          honey: data.website,
         });
-        clearTimeout(timer);
-        const answer = await response.json().catch(() => ({}));
-        if (response.ok && String(answer.success) === "true") {
-          say("Thank you! Your message was sent, I will answer you by e-mail.", "ok");
+        if (result.ok && result.mode === "sent") {
+          say(data.email ? "Thank you! Your message was sent; I will answer you by e-mail." : "Thank you! Your message was sent (anonymously).", "ok");
           form.reset();
+        } else if (result.ok) {
+          say("Your e-mail program was opened with the message: press Send there.", "ok");
         } else {
-          say(answer.message || `The message could not be sent (HTTP ${response.status}). Please try again later.`, "error");
+          say(`${result.error} Please try again, or write to ${(window.MESSAGES || {}).address}.`, "error");
         }
-      } catch (error) {
-        say(error.name === "AbortError" ? "The mail service did not answer in time; please try again." : "The message could not be sent (no connection?). Please try again.", "error");
       } finally {
         button.disabled = false;
       }

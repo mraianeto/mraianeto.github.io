@@ -13,9 +13,12 @@
 //   "% !TEX program = xelatex" (or lualatex) in the first lines chooses the engine, as in Overleaf.
 // - Preview: PDF.js (from the CDN, as on the cv page) draws only the pages on screen, at a bounded
 //   resolution, and at most MAX_PAGES pages: long documents cannot exhaust a phone's memory.
-// - Sending: FormSubmit (https://formsubmit.co), the same service as the contact form: a hidden
-//   multipart form posts the PDF (and the .tex source) into a hidden frame; FormSubmit then opens
-//   /messages/sent.html there, which tells this page that the message went through.
+// - Sending: assets/js/messages-send.js, as the contact form: straight to my e-mail through my own
+//   mailer (tools/messages-mailer.gs, a Google Apps Script in my Google account), with message.pdf
+//   and message.tex attached; name and e-mail are optional. While the mailer is not set up, the
+//   visitor's e-mail program opens instead, after the PDF and the source were downloaded to attach.
+// The request to the compiler is multipart (no custom header), so the browser sends it without a
+// CORS preflight: when the service refuses (429), its answer can still be read and explained.
 (function () {
   const COMPILE_URL = "https://latex.ytotech.com/builds/sync";
   const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/";
@@ -35,6 +38,7 @@
   const STORE = "latex-message-v1";
   const QUOTA_STORE = "latex-compile-quota-v1";
   const INLINE_SOURCE_LIMIT = 40000; // characters of source also written in the e-mail body
+  const TEX_NAME = "message.tex"; // the main document, for the compiler and the e-mail
 
   // ------------------------------------------------------------------ symbols and snippets
   // "@@" marks where the cursor (or the selected text) goes.
@@ -451,12 +455,12 @@
         const timer = setTimeout(() => controller.abort(), TIMEOUT);
         let response;
         try {
-          response = await fetch(COMPILE_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ compiler: engine, resources: [{ main: true, content: source }] }),
-            signal: controller.signal,
-          });
+          // multipart, explicit resources (https://latex.ytotech.com/docs/guides/browser-multipart/)
+          const body = new FormData();
+          body.append("compiler", engine);
+          body.append("resources", JSON.stringify([{ main: true, path: TEX_NAME, multipart: "main" }]));
+          body.append("main", new Blob([source], { type: "text/x-tex" }), TEX_NAME);
+          response = await fetch(COMPILE_URL, { method: "POST", body, signal: controller.signal });
         } finally {
           clearTimeout(timer);
         }
@@ -493,7 +497,9 @@
             : `LaTeX found errors (${ENGINES[engine]}). See the log below the preview.`, "error");
         }
       } catch (error) {
-        say(error.name === "AbortError" ? "The compiler did not answer in time; try again later." : "Could not reach the compiler (no connection, or the service is busy). Try again in a minute.", "error");
+        say(error.name === "AbortError"
+          ? "The compiler did not answer in time; try again later."
+          : "Could not reach the free LaTeX compiler (no connection, or it is refusing this network for a while: fair use). Your text is saved; try later, or send me the source (.tex).", "error");
       } finally {
         app.classList.remove("compiling");
         state.inflight = false;
@@ -526,11 +532,11 @@
       });
       const generic = /^(Emergency stop|==> Fatal error occurred)/;
       lines.forEach((text) => {
-        const m = text.match(/^(?:\.\/)?__main_document__\.tex:(\d+):\s*(.+)$/);
+        const m = text.match(/^(?:\.\/)?[\w.\-]+\.tex:(\d+):\s*(.+)$/);
         if (m && !generic.test(m[2]) && !errors.some((e) => m[2].includes(e.message) || e.message.includes(m[2]))) add(Number(m[1]), m[2]);
       });
       if (!errors.length) {
-        const m = log.match(/__main_document__\.tex:(\d+):\s*(.+)/);
+        const m = log.match(/[\w.\-]+\.tex:(\d+):\s*(.+)/);
         errors.push({ line: m ? Number(m[1]) : null, message: m ? m[2] : data.error ? `${data.error} (HTTP ${status})` : `HTTP ${status}` });
       }
       logList.innerHTML = errors
@@ -678,7 +684,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
 
-    // ---------------------------------------------------------------- sending (FormSubmit)
+    // ---------------------------------------------------------------- sending (messages-send.js)
     function openSend(open) {
       sendPanel.hidden = !open;
       if (open) {
@@ -693,15 +699,9 @@
       sendStatus.dataset.kind = kind || "";
     }
 
-    let waiting = null;
-    window.addEventListener("message", (event) => {
-      if (event.origin !== location.origin || !event.data || event.data.formsubmit !== "sent" || !waiting) return;
-      waiting.resolve(true);
-    });
-
     sendForm.addEventListener("submit", async (event) => {
       event.preventDefault();
-      if (!sendForm.reportValidity()) return;
+      if (!sendForm.reportValidity() || !window.sendWebsiteMessage) return;
       const button = $("button[type=submit]", sendForm);
       button.disabled = true;
       try {
@@ -725,43 +725,36 @@
         }
         const files = [];
         if (pdfReady) files.push(new File([state.pdfBlob], "message.pdf", { type: "application/pdf" }));
-        if (withTex || !pdfReady) files.push(new File([source], "message.tex", { type: "text/x-tex" }));
+        if (withTex || !pdfReady) files.push(new File([source], TEX_NAME, { type: "text/x-tex" }));
+        const names = files.map((f) => f.name).join(" and ");
 
-        const target = $("#latex-formsubmit", app);
         const fields = new FormData(sendForm);
-        $("input[name=name]", target).value = fields.get("name") || "";
-        $("input[name=email]", target).value = fields.get("email") || "";
-        $("input[name=_subject]", target).value = fields.get("subject") || "LaTeX message from mraianeto.github.io";
-        $("input[name=_next]", target).value = `${location.origin}/messages/sent.html`;
-        const note = fields.get("note") || "";
-        $("textarea[name=message]", target).value = `${note}\n\n[Sent from the LaTeX editor: ${files.map((f) => f.name).join(" and ")} attached; ${ENGINES[magicEngine(source) || engineSelect.value]}.]`.trim();
-        $("textarea[name=latex_source]", target).value = source.length <= INLINE_SOURCE_LIMIT ? source : "(the source is attached as message.tex)";
-        const input = $("input[name=attachment]", target);
-        let attached = false;
-        try {
-          const dt = new DataTransfer();
-          files.forEach((f) => dt.items.add(f));
-          input.files = dt.files;
-          attached = input.files.length === files.length;
-        } catch (e) { attached = false; }
-        if (!attached) {
-          input.disabled = true; // this browser cannot attach files from a script: the source goes in the e-mail body
-          $("textarea[name=latex_source]", target).value = source.slice(0, 100000);
-        }
+        const note = String(fields.get("note") || "").trim();
+        const engine = ENGINES[magicEngine(source) || engineSelect.value];
+        const message = [
+          note,
+          `[Sent from the LaTeX editor of mraianeto.github.io (${engine}); attached: ${names}.]`,
+          source.length <= INLINE_SOURCE_LIMIT ? `\n----- ${TEX_NAME} -----\n${source}` : "",
+        ].filter(Boolean).join("\n\n");
 
+        const mailer = Boolean((window.MESSAGES || {}).endpoint);
+        if (!mailer) files.forEach((f) => download(f, f.name)); // to attach by hand in the e-mail program
         sendSay("Sending…", "busy");
-        const confirmed = new Promise((resolve) => {
-          waiting = { resolve };
-          setTimeout(() => resolve(false), 45000);
+        const result = await window.sendWebsiteMessage({
+          name: fields.get("name"),
+          email: fields.get("email"),
+          subject: fields.get("subject") || "LaTeX message from mraianeto.github.io",
+          message,
+          files,
+          honey: fields.get("website"),
+          mailtoNote: `(Please attach ${names}, which were just downloaded.)`,
         });
-        target.submit();
-        const ok = await confirmed;
-        waiting = null;
-        input.disabled = false;
-        if (ok) {
-          sendSay(`Sent! I received ${files.map((f) => f.name).join(" and ")}${attached ? "" : " (as text)"}. Thank you, I will answer you by e-mail.`, "ok");
+        if (result.ok && result.mode === "sent") {
+          sendSay(`Sent! I received ${names}. Thank you${fields.get("email") ? ", I will answer you by e-mail" : ""}.`, "ok");
+        } else if (result.ok) {
+          sendSay(`${names} were downloaded and your e-mail program was opened: attach them to the e-mail and press Send.`, "ok");
         } else {
-          sendSay("No confirmation from the mail service yet. If you do not hear from me, please try again, or use the contact form on the messages page.", "error");
+          sendSay(`${result.error} Please try again, or download the PDF and write to ${(window.MESSAGES || {}).address}.`, "error");
         }
       } finally {
         button.disabled = false;

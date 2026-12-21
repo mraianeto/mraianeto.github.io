@@ -14,7 +14,6 @@ studies/index.html            reports, notes and talks, rendered from assets/bib
 cv/index.html                 CV, rendered from assets/json/cv.json
 messages/index.html           contact form (to my e-mail) + the button to the LaTeX editor
 messages/latex/index.html     LaTeX message editor: source, PDF preview, symbols; sends me the PDF and the .tex
-messages/sent.html            where FormSubmit comes back after a message (tells the editor it was sent)
 404.html                      "page not found" + redirects from the old addresses (/cv.html, /assets/cv.pdf, ...)
 assets/
   bibliography/papers.bib     publications (al-folio's papers.bib format)
@@ -26,7 +25,9 @@ assets/
   js/bibliography.js          BibTeX -> al-folio publication list (+ the "Slides" box of talks)
   js/cv.js                    cv.json -> al-folio CV cards
   js/cv-pdf.js                "View the CV here": the PDF on the cv page
-  js/messages.js              contact form -> FormSubmit
+  js/messages.js              contact form
+  js/messages-send.js         sends a message (and its files) to my e-mail: my mailer, or mailto: meanwhile
+  js/messages-config.js       the address of my mailer (tools/messages-mailer.gs) and my e-mail
   js/latex-editor.js          the LaTeX editor (compile, preview, log, symbols, sending)
   js/latex-templates.js       starting documents of the editor (English, Portuguese, Unicode, CJK, Arabic, ...)
   js/equation-jet.js          "Equation of the Semester" in the jet colormap
@@ -41,24 +42,26 @@ assets/
   fonts/                      K22 Gadget (currently unused)
 tools/make_disk_maps.py       makes assets/data/disk/ with ipole (see "Accretion disk widget" below)
 tools/make_cv_pdf.py          assets/json/cv.json -> assets/pdf/cv.pdf (XeLaTeX)
+tools/messages-mailer.gs      Google Apps Script (in my Google account) that e-mails me the site's messages
 ```
 
 Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3.2.2 are loaded from CDNs with pinned versions, the same libraries al-folio uses.
 
-## Messages (FormSubmit and LaTeX-on-HTTP)
+## Messages (my mailer and LaTeX-on-HTTP)
 
-- **E-mail:** both the contact form and the LaTeX editor send through [FormSubmit](https://formsubmit.co) to the
-  address written in `messages/index.html` (form `data-formsubmit` and `action`) and `messages/latex/index.html`
-  (form `#latex-formsubmit`). **The first message triggers an e-mail from FormSubmit asking to activate the form:
-  click "Activate Form" in it once**; until then messages are not delivered. After activation FormSubmit gives a
-  random alias that can replace the address in those three places (so the address is not in the page source).
-  The LaTeX editor attaches `message.pdf` (and `message.tex`) to the e-mail; the source is also in the e-mail body
-  when it is short.
+- **E-mail:** the contact form and the LaTeX editor send through `assets/js/messages-send.js` to the URL in
+  `assets/js/messages-config.js` (`endpoint`): a Google Apps Script web app in my own Google account
+  (`tools/messages-mailer.gs`) that e-mails each message to mraianeto@gmail.com, with `message.pdf` and
+  `message.tex` attached, from my own account (no other service). Name and e-mail are optional (anonymous
+  messages). The set-up steps (5 minutes, once) are in the comment at the top of the script. While `endpoint`
+  is empty, the pages open the visitor's e-mail program (mailto:) instead, and the editor first downloads the
+  PDF and the source for them to attach.
 - **Compiling:** the editor uses the public [LaTeX-on-HTTP](https://github.com/YtoTech/latex-on-http) service
   (`latex.ytotech.com`, TeX Live, pdfLaTeX / XeLaTeX / LuaLaTeX). It has a fair-use quota per IP (6 a minute,
   40 an hour, 150 a day; insisting after a refusal leads to a ban of up to a day), so the editor keeps below it
   (10 s between compilations, 30 an hour, automatic ones at most once a minute) and never retries a refusal.
-  Do not script compilations against it while testing.
+  Do not script compilations against it while testing. Requests are multipart (no CORS preflight), so a refusal
+  can be read and explained to the visitor.
 - **Templates:** `assets/js/latex-templates.js`; each was compiled once before being listed.
 
 ## Common edits

@@ -23,7 +23,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261240">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261241">
     <!-- CodeMirror 5 (MIT, /assets/vendor/codemirror-5.65.18/LICENSE) -->
     <link rel="stylesheet" href="/assets/vendor/codemirror-5.65.18/codemirror.min.css">
     <link rel="stylesheet" href="/assets/vendor/codemirror-5.65.18/addon/dialog/dialog.min.css">
@@ -108,18 +108,19 @@
         <section class="latex-send" hidden aria-label="Send the PDF">
           <form id="latex-send-details">
             <div class="lt-fields">
-              <label>Your name <input type="text" name="name" required maxlength="120" autocomplete="name"></label>
-              <label>Your e-mail <input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+              <label>Your name <span class="msg-optional">(optional)</span> <input type="text" name="name" maxlength="120" autocomplete="name"></label>
+              <label>Your e-mail <span class="msg-optional">(optional, to get an answer)</span> <input type="email" name="email" maxlength="200" autocomplete="email"></label>
               <label>Subject <input type="text" name="subject" maxlength="200" placeholder="LaTeX message"></label>
             </div>
             <label>A short note (optional) <textarea name="note" rows="2" maxlength="4000"></textarea></label>
             <label class="lt-check"><input type="checkbox" name="attach_tex" checked> also send the LaTeX source (.tex)</label>
+            <input type="text" name="website" class="msg-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
             <div class="lt-send-actions">
               <button type="submit" class="lt-btn lt-primary"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send the PDF</button>
               <button type="button" class="lt-btn" data-action="close-send">Cancel</button>
             </div>
             <p class="latex-send-status" role="status" aria-live="polite"></p>
-            <p class="lt-privacy">The document is compiled by <a href="https://github.com/YtoTech/latex-on-http" target="_blank" rel="noopener noreferrer">LaTeX-on-HTTP</a> (TeX Live) and delivered by <a href="https://formsubmit.co/" target="_blank" rel="noopener noreferrer">FormSubmit</a>.</p>
+            <p class="lt-privacy">You can stay anonymous (without an e-mail I cannot answer you). The document is compiled by the free <a href="https://github.com/YtoTech/latex-on-http" target="_blank" rel="noopener noreferrer">LaTeX-on-HTTP</a> service (TeX Live); the PDF comes straight to my e-mail.</p>
           </form>
         </section>
 
@@ -155,20 +156,6 @@
           <details><summary>full log</summary><pre class="latex-log-full"></pre></details>
         </section>
 
-        <!-- FormSubmit: filled and posted by latex-editor.js into the hidden frame below -->
-        <form id="latex-formsubmit" action="https://formsubmit.co/mraianeto@gmail.com" method="POST" enctype="multipart/form-data" target="formsubmit-sink" hidden>
-          <input type="hidden" name="name">
-          <input type="hidden" name="email">
-          <input type="hidden" name="_subject">
-          <input type="hidden" name="_next">
-          <input type="hidden" name="_captcha" value="false">
-          <input type="hidden" name="_template" value="table">
-          <textarea name="message"></textarea>
-          <textarea name="latex_source"></textarea>
-          <input type="file" name="attachment" multiple>
-          <input type="text" name="_honey" tabindex="-1" autocomplete="off">
-        </form>
-        <iframe name="formsubmit-sink" title="mail service" hidden></iframe>
         <noscript><p>The LaTeX editor needs JavaScript. You can still <a href="/messages/">send a plain message</a>.</p></noscript>
       </div>
     </div>
@@ -185,7 +172,9 @@
     <script src="/assets/vendor/codemirror-5.65.18/addon/search/search.min.js" defer></script>
     <script src="/assets/vendor/codemirror-5.65.18/addon/comment/comment.min.js" defer></script>
     <script src="/assets/vendor/codemirror-5.65.18/addon/hint/show-hint.min.js" defer></script>
+    <script src="/assets/js/messages-config.js?v=20261241" defer></script>
+    <script src="/assets/js/messages-send.js?v=20261241" defer></script>
     <script src="/assets/js/latex-templates.js?v=20261238" defer></script>
-    <script src="/assets/js/latex-editor.js?v=20261238" defer></script>
+    <script src="/assets/js/latex-editor.js?v=20261241" defer></script>
   </body>
 </html>

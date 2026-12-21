@@ -1869,8 +1869,13 @@ a.msg-latex-button:hover,
   min-height: 8rem;
 }
 
+.msg-optional {
+  font-size: 0.75rem;
+  color: var(--global-text-color-light);
+}
+
 .msg-honey {
-  display: none !important; /* FormSubmit's trap for robots: people never see or fill it */
+  display: none !important; /* a trap for robots: people never see or fill it */
 }
 
 .msg-form .msg-send {
