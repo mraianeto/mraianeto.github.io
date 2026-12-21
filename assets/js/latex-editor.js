@@ -8,7 +8,8 @@
 //   with a fair-use quota per IP (https://latex.ytotech.com/docs/api/rate-limiting/: 6 a minute,
 //   40 an hour, 150 a day; insisting after a refusal leads to a ban of up to a day). So: one request
 //   at a time, at least MIN_INTERVAL apart, at most HOUR_CAP an hour and DAY_CAP a day (counted in
-//   this browser), automatic compilations at most every AUTO_INTERVAL, and no retry after a refusal:
+//   this browser), automatic compilation off unless turned on (then at most every AUTO_INTERVAL),
+//   and no retry after a refusal:
 //   the editor waits for the time the service asks (Retry-After) and says until when.
 //   "% !TEX program = xelatex" (or lualatex) in the first lines chooses the engine, as in Overleaf.
 // - Preview: PDF.js (from the CDN, as on the cv page) draws only the pages on screen, at a bounded
@@ -37,6 +38,7 @@
   const TIMEOUT = 90000; // ms
   const STORE = "latex-message-v1";
   const QUOTA_STORE = "latex-compile-quota-v1";
+  const AUTO_STORE = "latex-auto-compile-v2"; // "on" only when the reader turned automatic compilation on
   const INLINE_SOURCE_LIMIT = 40000; // characters of source also written in the e-mail body
   const TEX_NAME = "message.tex"; // the main document, for the compiler and the e-mail
 
@@ -349,15 +351,19 @@
       cm.clearHistory();
       cm.focus();
       store();
-      scheduleCompile(400);
+      if (autoBox.checked) scheduleCompile(400);
     });
     engineSelect.addEventListener("change", () => {
       store();
-      scheduleCompile(300);
+      if (autoBox.checked) scheduleCompile(300);
     });
-    autoBox.checked = saved && typeof saved.auto === "boolean" ? saved.auto : true;
+    // automatic compilation is off unless the reader turns it on (each compilation counts in the
+    // fair-use quota of the free compiler); the choice is remembered in this browser
+    let autoPreference = null;
+    try { autoPreference = localStorage.getItem(AUTO_STORE); } catch (e) { autoPreference = null; }
+    autoBox.checked = autoPreference === "on";
     autoBox.addEventListener("change", () => {
-      store();
+      try { localStorage.setItem(AUTO_STORE, autoBox.checked ? "on" : "off"); } catch (e) { /* storage disabled */ }
       if (autoBox.checked) scheduleCompile(300);
     });
 
@@ -367,7 +373,7 @@
       clearTimeout(storeTimer);
       storeTimer = setTimeout(() => {
         try {
-          localStorage.setItem(STORE, JSON.stringify({ source: cm.getValue(), engine: engineSelect.value, auto: autoBox.checked, time: Date.now() }));
+          localStorage.setItem(STORE, JSON.stringify({ source: cm.getValue(), engine: engineSelect.value, time: Date.now() }));
         } catch (e) { /* storage full or disabled: nothing to do */ }
       }, 600);
     }
@@ -762,8 +768,11 @@
     });
 
     // first compilation
-    say("Ready.", "");
-    if (autoBox.checked) scheduleCompile(600);
-    else say("Press Compile (Ctrl/Cmd + Enter) to see the PDF.", "");
+    if (autoBox.checked) {
+      say("Ready.", "");
+      scheduleCompile(600);
+    } else {
+      say("Press Compile (Ctrl/Cmd + Enter) to see the PDF. Automatic compilation is off, to save your compilations of the hour.", "");
+    }
   });
 })();
