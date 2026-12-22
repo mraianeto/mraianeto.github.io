@@ -13,6 +13,8 @@
  *              images with their LaTeX source as alt text and listed at the end
  *   files      attachments, base64: images, PDFs, compressed files (and the LaTeX editor's .pdf and .tex),
  *              up to 25 MB in all (MailApp's and Gmail's limit per e-mail)
+ *   id         a random id per message: the page may retry after a network failure, and an id already sent
+ *              in the last 6 hours is answered "ok" without a second e-mail
  *
  * Set up, once (about 5 minutes):
  *   1. https://script.google.com -> New project; replace the code with this file; save.
@@ -38,6 +40,8 @@ function doPost(e) {
     if (data._honey) return json_({ ok: true }); // a robot filled the hidden field: pretend it worked
 
     const cache = CacheService.getScriptCache();
+    const msgId = String(data.id || "").replace(/[^\w-]/g, "").slice(0, 64);
+    if (msgId && cache.get("sent-" + msgId)) return json_({ ok: true, duplicate: true }); // a retry of a sent message
     const key = "messages-" + Utilities.formatDate(new Date(), "UTC", "yyyyMMddHH");
     const count = Number(cache.get(key) || 0);
     if (count >= MAX_PER_HOUR) return json_({ ok: false, error: "Too many messages this hour; please try again later." });
@@ -65,12 +69,16 @@ function doPost(e) {
     (Array.isArray(data.equations) ? data.equations.slice(0, MAX_EQUATIONS) : []).forEach(function (q) {
       const id = String((q && q.id) || "");
       if (!/^eq\d{1,3}$/.test(id) || eqs[id]) return;
-      const bytes = Utilities.base64Decode(String(q.base64 || ""));
-      if (bytes.length < 8 || bytes[0] !== -119 || bytes[1] !== 80 || bytes[2] !== 78 || bytes[3] !== 71) return; // PNG only
+      const tex = clean_(q.tex, 5000, true);
+      const bytes = q.base64 ? Utilities.base64Decode(String(q.base64)) : [];
+      const png = bytes.length >= 8 && bytes[0] === -119 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71;
+      if (!png || used + bytes.length > MAX_TOTAL_BYTES) {
+        eqs[id] = { tex: tex, image: false }; // no image (old browser): the e-mail shows the LaTeX source
+        return;
+      }
       used += bytes.length;
-      if (used > MAX_TOTAL_BYTES) return;
       inlineImages[id] = Utilities.newBlob(bytes, "image/png", id + ".png");
-      eqs[id] = { tex: clean_(q.tex, 5000, true), w: num_(q.w, 1, 4000), h: num_(q.h, 1, 4000), va: num_(q.va, -500, 500) };
+      eqs[id] = { tex: tex, image: true, w: num_(q.w, 1, 4000), h: num_(q.h, 1, 4000), va: num_(q.va, -500, 500) };
     });
 
     const doc = Array.isArray(data.doc) && data.doc.length ? data.doc : null;
@@ -93,6 +101,7 @@ function doPost(e) {
     }
     MailApp.sendEmail(TO, "[site] " + subject, body, options);
     cache.put(key, String(count + 1), 3700);
+    if (msgId) cache.put("sent-" + msgId, "1", 21600);
     return json_({ ok: true });
   } catch (err) {
     return json_({ ok: false, error: "The message could not be sent (" + err + ")." });
@@ -187,6 +196,8 @@ function equation_(id, ctx, display) {
   if (!e) return "";
   if (ctx.used.indexOf(id) < 0) ctx.used.push(id);
   const n = ctx.used.indexOf(id) + 1;
+  if (!e.image) return '<code style="' + MONO + 'font-size:13px;color:#1f2328;background:#eff1f3;border-radius:3px;padding:1px 4px;">' +
+    (display ? "$$ " + esc_(e.tex) + " $$" : "$" + esc_(e.tex) + "$") + "</code>";
   return '<img src="cid:' + id + '" alt="' + esc_(e.tex) + '" title="(' + n + ") " + esc_(e.tex) + '" width="' + e.w + '" height="' + e.h +
     '" style="border:0;outline:0;' + (display ? "display:inline-block;" : "vertical-align:" + e.va + "px;") + '">';
 }

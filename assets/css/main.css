@@ -2675,7 +2675,10 @@ html[data-theme="dark"] .latex-status[data-kind="error"] {
 
 .rte-drop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 15;
   display: flex;
   align-items: center;
@@ -2702,6 +2705,36 @@ html[data-theme="dark"] .latex-status[data-kind="error"] {
 
 .rte-dialog::backdrop {
   background: rgba(0, 0, 0, 0.45);
+}
+
+/* the same window in browsers without <dialog> */
+.rte-dialog-fallback {
+  display: none;
+  position: fixed;
+  top: 4vh;
+  left: 50%;
+  z-index: 1061;
+  overflow-y: auto;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+}
+
+.rte-dialog-fallback[open] {
+  display: block;
+}
+
+.rte-backdrop {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1060;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.rte-backdrop[hidden] {
+  display: none;
 }
 
 .rte-dialog > * + * {

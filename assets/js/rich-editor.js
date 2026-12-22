@@ -26,10 +26,11 @@
   const PNG_PAD = 2; // px of white around each equation image
   const INK = "#202124"; // default text colour of the editor and of the e-mail
   const DRAFT = "msg-rich-draft-v1";
-  const MATHJAX = {
-    src: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js",
-    integrity: "sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L",
-  };
+  // MathJax: the site's own copy first (it loads wherever the site loads), the CDN only as a fallback.
+  const MATHJAX = [
+    { src: "/assets/vendor/mathjax-3.2.2/tex-svg.js" },
+    { src: "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js", integrity: "sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L" },
+  ];
 
   // ------------------------------------------------------------------ palettes
   const sp = (s) => s.trim().split(/\s+/);
@@ -196,18 +197,26 @@
     if (window.MathJax && window.MathJax.tex2svgPromise) return Promise.resolve(window.MathJax);
     if (mathjaxPromise) return mathjaxPromise;
     window.MathJax = { svg: { fontCache: "none" }, startup: { typeset: false }, options: { enableMenu: false } };
-    mathjaxPromise = new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = MATHJAX.src;
-      s.integrity = MATHJAX.integrity;
-      s.crossOrigin = "anonymous";
-      s.async = true;
-      s.onload = () => window.MathJax.startup.promise.then(() => resolve(window.MathJax), reject);
-      s.onerror = () => {
-        mathjaxPromise = null;
-        reject(new Error("The equation renderer (MathJax) could not be loaded; check the connection."));
-      };
-      document.head.appendChild(s);
+    const load = (k) =>
+      new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = MATHJAX[k].src;
+        if (MATHJAX[k].integrity) {
+          s.integrity = MATHJAX[k].integrity;
+          s.crossOrigin = "anonymous";
+        }
+        s.async = true;
+        s.onload = () => window.MathJax.startup.promise.then(() => resolve(window.MathJax), reject);
+        s.onerror = () => {
+          s.remove();
+          if (k + 1 < MATHJAX.length) resolve(load(k + 1));
+          else reject(new Error("The equation renderer (MathJax) could not be loaded; check the connection."));
+        };
+        document.head.appendChild(s);
+      });
+    mathjaxPromise = load(0).catch((error) => {
+      mathjaxPromise = null;
+      throw error;
     });
     return mathjaxPromise;
   }
@@ -407,9 +416,11 @@
       pop.style.left = `${left}px`;
       pop.style.top = `${toolbar.offsetTop + toolbar.offsetHeight + 4}px`;
     }
-    document.addEventListener("mousedown", (e) => {
+    const outside = (e) => {
       if (!pop.hidden && !pop.contains(e.target) && !(popFor && popFor.contains(e.target))) closePop();
-    });
+    };
+    document.addEventListener("mousedown", outside);
+    document.addEventListener("touchstart", outside, { passive: true });
     host.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !pop.hidden) {
         const b = popFor;
@@ -535,29 +546,55 @@
       frag.childNodes.forEach(walk);
       return text.slice(text.lastIndexOf("\n") + 1);
     }
+    // A new line inside a code block. Safari (WebKit) turns an inserted "\n" into a new block, so a real
+    // line break is used where the browser has it.
+    function codeNewline(indent) {
+      let done = false;
+      try {
+        done = document.queryCommandSupported("insertLineBreak") && exec("insertLineBreak");
+      } catch (e) {
+        done = false;
+      }
+      if (!done) exec("insertText", "\n");
+      if (indent) exec("insertText", indent);
+    }
+    // Several lines into a code block (pasting).
+    function insertCodeText(text) {
+      text.replace(/\r\n?/g, "\n").split("\n").forEach((line, k) => {
+        if (k) codeNewline("");
+        if (line) exec("insertText", line);
+      });
+    }
+    // Indents (dir = 1) or dedents (dir = -1) the line of the caret in a code block by 4 spaces; the
+    // caret keeps its place in the text. (Tab / Shift+Tab, and the indent buttons, for phones.)
+    function shiftLine(dir) {
+      const line = lineBeforeCaret();
+      const s = getSelection();
+      s.collapseToEnd();
+      for (let k = 0; k < line.length; k += 1) s.modify("move", "backward", "character");
+      let n = 0;
+      if (dir > 0) {
+        exec("insertText", "    ");
+        n = -4;
+      } else {
+        for (; n < 4; n += 1) {
+          s.modify("extend", "forward", "character");
+          if (s.toString().slice(-1) !== " ") {
+            s.modify("extend", "backward", "character");
+            break;
+          }
+        }
+        if (n) exec("delete");
+      }
+      for (let k = 0; k < line.length - n - (dir > 0 ? 4 : 0); k += 1) s.modify("move", "forward", "character");
+    }
     function codeKey(e) {
       const pre = inCode();
       if (!pre) return false;
       if (e.key === "Tab") {
         e.preventDefault();
-        if (e.shiftKey) {
-          const line = lineBeforeCaret();
-          const s = getSelection();
-          s.collapseToEnd();
-          for (let k = 0; k < line.length; k += 1) s.modify("move", "backward", "character");
-          let n = 0;
-          for (; n < 4; n += 1) {
-            s.modify("extend", "forward", "character");
-            if (s.toString().slice(-1) !== " ") {
-              s.modify("extend", "backward", "character");
-              break;
-            }
-          }
-          if (n) exec("delete");
-          for (let k = 0; k < line.length - n; k += 1) s.modify("move", "forward", "character");
-        } else {
-          exec("insertText", "    ");
-        }
+        if (e.shiftKey) shiftLine(-1);
+        else exec("insertText", "    ");
         return true;
       }
       if ((e.key === "}" || e.key === "]" || e.key === ")") && !e.ctrlKey && !e.metaKey) {
@@ -578,7 +615,8 @@
         if (!line.trim() && !rest.trim()) {
           // remove the empty line, then a new paragraph after the block
           for (let k = 0; k < line.length; k += 1) exec("delete");
-          if (pre.lastChild && pre.lastChild.nodeName === "BR") pre.lastChild.remove();
+          // drop the line break(s) and blanks left at the end of the block (browsers differ here)
+          while (pre.lastChild && (pre.lastChild.nodeName === "BR" || (pre.lastChild.nodeType === 3 && !pre.lastChild.data.replace(/[\s\u200b]/g, "")))) pre.lastChild.remove();
           const p = el("p", {}, [el("br")]);
           pre.after(p);
           const r = document.createRange();
@@ -588,7 +626,7 @@
           return true;
         }
         const indent = /^[ \t]*/.exec(line)[0] + (/[{[(:]\s*$/.test(line) ? "    " : "");
-        exec("insertText", `\n${indent}`);
+        codeNewline(indent);
         return true;
       }
       return false;
@@ -825,6 +863,25 @@
         ]),
       ]);
       document.body.append(dialog);
+      if (typeof dialog.showModal !== "function") {
+        // browsers without <dialog> (Safari before 15.4, Firefox before 98): the same window, by hand
+        dialog.classList.add("rte-dialog-fallback");
+        const backdrop = el("div", { class: "rte-backdrop", hidden: true, onclick: () => dialog.close() });
+        document.body.append(backdrop);
+        dialog.showModal = () => {
+          dialog.setAttribute("open", "");
+          backdrop.hidden = false;
+        };
+        dialog.close = () => {
+          if (!dialog.hasAttribute("open")) return;
+          dialog.removeAttribute("open");
+          backdrop.hidden = true;
+          dialog.dispatchEvent(new Event("close"));
+        };
+        dialog.addEventListener("keydown", (e) => {
+          if (e.key === "Escape") dialog.close();
+        });
+      }
       cancel.addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => restoreRange());
       ok.addEventListener("click", async () => {
@@ -950,6 +1007,11 @@
       if (act === "codeblock") return toggleCodeBlock();
       if (act === "code") return toggleInlineCode();
       restoreRange();
+      if ((act === "indent" || act === "outdent") && inCode()) {
+        shiftLine(act === "indent" ? 1 : -1);
+        saveRange();
+        return changed();
+      }
       exec(act);
       saveRange();
       refresh();
@@ -1002,7 +1064,7 @@
       }
       e.preventDefault();
       if (!text) return;
-      if (inCode()) exec("insertText", text.replace(/\r\n?/g, "\n"));
+      if (inCode()) insertCodeText(text);
       else if (looksLikeCode(text)) {
         exec("insertHTML", `<pre>${esc(text.replace(/\r\n?/g, "\n").replace(/\n+$/, "")).replace(/\n/g, "<br>")}</pre><p><br></p>`);
       } else exec("insertText", text);
@@ -1124,7 +1186,7 @@
           }
         };
         pre.childNodes.forEach(walk);
-        return s.replace(/\u200b/g, "").replace(/\u00a0/g, " ").replace(/\n$/, "");
+        return s.replace(/\u200b/g, "").replace(/\u00a0/g, " ").replace(/(\n[ \t]*)+$/, ""); // no blank lines at the end
       }
       function list(node, f) {
         const items = [];
@@ -1216,8 +1278,11 @@
       const text = plainText(doc, eqs).trim();
       const equations = [];
       for (const e of images ? eqs : []) {
-        const png = await equationPNG(e.tex, e.display, e.colour);
-        equations.push({ ...e, ...png });
+        try {
+          equations.push({ ...e, ...(await equationPNG(e.tex, e.display, e.colour)) });
+        } catch (error) {
+          equations.push({ ...e }); // no image (old browser, renderer unreachable): the mailer writes its LaTeX
+        }
       }
       return { empty: !doc.length, text, doc, equations, files: state.files.slice() };
     }

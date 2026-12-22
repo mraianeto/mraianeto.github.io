@@ -34,6 +34,10 @@ assets/
   js/latex-templates.js       starting documents of the editor (English, Portuguese, Unicode, CJK, Arabic, ...)
   js/equation-jet.js          "Equation of the Semester" in the jet colormap
   vendor/codemirror-5.65.18/  CodeMirror 5 (MIT), the editor component
+  vendor/bootstrap-4.6.2/, vendor/mdbootstrap-4.20.0/, vendor/fontawesome-6.5.2/, vendor/roboto/,
+  vendor/mathjax-3.2.2/       self-hosted copies (same files as the CDNs, checked by their hashes) used by the
+                              messages pages, so they load wherever the site loads
+  js/compat.js                stand-ins for features older browsers lack (messages pages)
   js/tex-labels.js            LaTeX (MathJax) text for both widgets: canvas labels, status lines, tooltips
   js/kerr-geodesics.js        Kerr geodesic widget
   js/accretion-disk.js        accretion-disk widget (ipole maps -> images and spectra; radii ray traced on the image)
@@ -69,6 +73,11 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   mailer writes the HTML e-mail from it, with each equation as an inline PNG (LaTeX source as alt text and
   listed at the end). This needs the mailer of December 2026 or later deployed (Deploy -> Manage deployments
   -> New version).
+- **Any device, anywhere:** the messages pages load nothing from other servers (Bootstrap, MDB, Font Awesome,
+  Roboto and MathJax are self-hosted), have stand-ins for older browsers (`replaceChildren`, `<dialog>`), and
+  were tested in Chromium, Firefox and WebKit, on desktop, Android and iPhone emulation. Sending retries once
+  after a network failure, with a message id the mailer uses to never send twice, and tries the addresses in
+  `endpoints` in turn (room for a second relay outside Google, for countries where Google is blocked).
 - **Compiling:** the editor uses the public [LaTeX-on-HTTP](https://github.com/YtoTech/latex-on-http) service
   (`latex.ytotech.com`, TeX Live, pdfLaTeX / XeLaTeX / LuaLaTeX). It has a fair-use quota per IP (6 a minute,
   40 an hour, 150 a day; insisting after a refusal leads to a ban of up to a day), so the editor keeps below it

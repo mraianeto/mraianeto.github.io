@@ -490,7 +490,8 @@
             state.compiledEngine = engine;
             const pages = await showPdf(blob);
             logEl.hidden = true;
-            $(".latex-tab-pdf", app)?.classList.add("fresh");
+            const tabPdf = $(".latex-tab-pdf", app);
+            if (tabPdf) tabPdf.classList.add("fresh");
             const left = budget(false).left;
             say(`Compiled with ${ENGINES[engine]} in ${((performance.now() - t0) / 1000).toFixed(1)} s · ${pages} page${pages === 1 ? "" : "s"} · ${kb(blob.size)} · ${left} compilation${left === 1 ? "" : "s"} left this hour`, "ok");
             ok = true;
@@ -672,7 +673,8 @@
     function showTab(tab) {
       mainEl.dataset.tab = tab;
       app.querySelectorAll("[data-action=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
-      if (tab === "pdf") $(".latex-tab-pdf", app)?.classList.remove("fresh");
+      const tabPdf = $(".latex-tab-pdf", app);
+      if (tab === "pdf" && tabPdf) tabPdf.classList.remove("fresh");
       if (tab === "source") setTimeout(() => cm.refresh(), 0);
       if (tab === "pdf" && state.pdf) setTimeout(() => setZoom(state.zoom), 0);
     }
