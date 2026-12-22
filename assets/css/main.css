@@ -288,6 +288,9 @@ html[data-theme="dark"] .bio-callout-icon {
    the dusk sky of the cover of Welcome to Sky Valley (its colours, from the purple top to the orange
    horizon); the same in both themes, as it is the album's sky */
 .album-box {
+  position: relative;
+  isolation: isolate; /* the cover below blends with the gradient only */
+  overflow: hidden;
   display: flex;
   align-items: flex-start;
   gap: 0.85rem;
@@ -296,6 +299,31 @@ html[data-theme="dark"] .bio-callout-icon {
   border-radius: 0;
   color: #fff6ef;
   background: linear-gradient(180deg, #4b1838 0%, #6e2440 22%, #8f3c4f 45%, #b36a68 68%, #cf9373 88%, #dda877 100%);
+}
+
+/* the cover itself behind the strip, on the right: the road and the "Welcome to Sky Valley" sign
+   (centred), fading out towards the top and the text (the fade is in the image's transparency) */
+.album-box::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  width: min(64%, 560px);
+  background: url("/assets/img/album/sky-valley-sign.webp") right center / auto 140% no-repeat;
+  mix-blend-mode: soft-light; /* its tones melt into the dusk gradient; the sign stays legible */
+  pointer-events: none;
+}
+
+/* narrow screens: the text stacks over the whole width, so the sign goes to the lower right,
+   beside the Play button */
+@media (max-width: 575.98px) {
+  .album-box::before {
+    width: 100%;
+    background-position: right -0.6rem bottom -2rem;
+    background-size: auto 56%;
+  }
 }
 
 .album-box div,
