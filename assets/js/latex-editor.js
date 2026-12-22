@@ -26,7 +26,7 @@
   const ENGINES = { pdflatex: "pdfLaTeX", xelatex: "XeLaTeX", lualatex: "LuaLaTeX" };
   const MAX_SOURCE = 200000; // characters
   const MAX_PDF = 20 * 1024 * 1024; // bytes, for the preview
-  const MAX_ATTACHMENT = 5 * 1024 * 1024; // bytes, for the e-mail
+  const MAX_ATTACHMENT = 24 * 1024 * 1024; // bytes: the mailer takes 25 MB per e-mail (the .tex goes too)
   const MAX_PAGES = 60;
   const MAX_CANVAS_WIDTH = 1800; // pixels
   const AUTO_DELAY = 4000; // ms of quiet typing before an automatic compilation
@@ -345,10 +345,12 @@
       const t = templates.find((x) => x.id === templateSelect.value);
       templateSelect.value = "";
       if (!t) return;
-      if (cm.getValue().trim() && !window.confirm(`Replace the current text with the template “${t.label}”?`)) return;
+      // no confirmation box: the previous text stays in the editor's history (Ctrl+Z)
+      const hadText = Boolean(cm.getValue().trim());
       cm.setValue(t.source);
       engineSelect.value = t.engine;
-      cm.clearHistory();
+      if (!hadText) cm.clearHistory();
+      else say(`Template “${t.label}” loaded. Ctrl+Z (Cmd+Z) brings your previous text back.`, "");
       cm.focus();
       store();
       if (autoBox.checked) scheduleCompile(400);
@@ -721,14 +723,12 @@
           pdfReady = pdfReady && state.compiledSource === source;
         }
         const withTex = $("input[name=attach_tex]", sendForm).checked;
-        if (!pdfReady) {
-          if (!window.confirm("The PDF could not be made right now (see the message above the editor). Send the LaTeX source (.tex) without the PDF?")) {
-            sendSay("Not sent. Fix the errors shown in the log and try again, or send the source (.tex) only.", "error");
-            return;
-          }
-        }
-        if (pdfReady && state.pdfBlob.size > MAX_ATTACHMENT) {
-          if (!window.confirm(`The PDF (${kb(state.pdfBlob.size)}) is larger than e-mail attachments allow here (${kb(MAX_ATTACHMENT)}). Send the LaTeX source (.tex) only?`)) return;
+        // No confirmation boxes: without a PDF (it could not be compiled, or it is too large for an
+        // e-mail), the LaTeX source is sent, and the e-mail says why.
+        let noPdf = "";
+        if (!pdfReady) noPdf = "The PDF could not be compiled; the LaTeX source is attached.";
+        else if (state.pdfBlob.size > MAX_ATTACHMENT) {
+          noPdf = `The PDF (${kb(state.pdfBlob.size)}) is larger than one e-mail allows; the LaTeX source is attached.`;
           pdfReady = false;
         }
         const files = [];
@@ -741,7 +741,7 @@
         const engine = ENGINES[magicEngine(source) || engineSelect.value];
         const message = [
           note,
-          `[Sent from the LaTeX editor of mraianeto.github.io (${engine}); attached: ${names}.]`,
+          `[Sent from the LaTeX editor of mraianeto.github.io (${engine}); attached: ${names}.${noPdf ? ` ${noPdf}` : ""}]`,
           source.length <= INLINE_SOURCE_LIMIT ? `\n----- ${TEX_NAME} -----\n${source}` : "",
         ].filter(Boolean).join("\n\n");
 
@@ -755,7 +755,7 @@
           honey: fields.get("website"),
         });
         if (result.ok && result.mode === "sent") {
-          sendSay(`Sent! I received ${names}. Thank you${fields.get("email") ? ", I will answer you by e-mail" : ""}.`, "ok");
+          sendSay(`Sent! I received ${names}${noPdf ? " (without the PDF)" : ""}. Thank you${fields.get("email") ? ", I will answer you by e-mail" : ""}.`, "ok");
         } else {
           sendSay(result.error, "error");
         }
