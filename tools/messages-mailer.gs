@@ -16,7 +16,11 @@
  *   id         a random id per message: the page may retry after a network failure, and an id already sent
  *              in the last 6 hours is answered "ok" without a second e-mail
  *
- * Set up, once (about 5 minutes):
+ * Set up, automatically: ~/Desktop/gitSITE/deploy_mailer.sh (installs Google's clasp tool, creates and
+ * deploys this web app in my account, waits for me to authorize it, points the site at it and publishes;
+ * run again after editing this file: it updates the same web app, same URL).
+ *
+ * Or by hand, once (about 5 minutes):
  *   1. https://script.google.com -> New project; replace the code with this file; save.
  *   2. Deploy -> New deployment -> type "Web app"; Execute as: "Me"; Who has access: "Anyone" -> Deploy.
  *   3. Authorize with my Google account (Google warns that the app is not verified because it is
@@ -108,8 +112,18 @@ function doPost(e) {
   }
 }
 
+// A GET tells whether the mailer can send (deploy_mailer.sh waits for "ready": true).
 function doGet() {
-  return json_({ ok: true, service: "mraianeto.github.io messages" });
+  try {
+    return json_({ ok: true, ready: true, service: "mraianeto.github.io messages", quota: MailApp.getRemainingDailyQuota() });
+  } catch (err) {
+    return json_({ ok: false, ready: false, service: "mraianeto.github.io messages", error: "Not authorized yet: run authorize() once in the editor." });
+  }
+}
+
+// Run once in the Apps Script editor (select "authorize", press Run) to grant "send e-mail as me".
+function authorize() {
+  Logger.log("Authorized. E-mails left today: " + MailApp.getRemainingDailyQuota());
 }
 
 // ---------------------------------------------------------------- the HTML of the e-mail

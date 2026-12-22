@@ -60,7 +60,8 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   `assets/js/messages-config.js` (`endpoint`): a Google Apps Script web app in my own Google account
   (`tools/messages-mailer.gs`) that e-mails each message to mraianeto@gmail.com, with `message.pdf` and
   `message.tex` attached, from my own account (no other service). Name and e-mail are optional (anonymous
-  messages). The set-up steps (5 minutes, once) are in the comment at the top of the script. The pages always
+  messages). `~/Desktop/gitSITE/deploy_mailer.sh` deploys it (Google's clasp; I only sign in and authorize
+  once) and points the site at it; manual steps are in the comment at the top of the script. The pages always
   send by themselves and never open the visitor's e-mail program; while `endpoint` is empty, Send only says
   that sending is not available yet, and the message stays on the page.
 - **Message editor** (`assets/js/rich-editor.js`, on /messages/): bold, italic, underline, strike-through,
