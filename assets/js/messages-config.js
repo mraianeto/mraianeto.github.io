@@ -7,7 +7,7 @@
 // endpoints (optional): more mailer URLs, tried in order when one cannot be reached (for example a
 // second relay outside Google, for countries where Google is blocked).
 window.MESSAGES = {
-  endpoint: "",
+  endpoint: "https://script.google.com/macros/s/AKfycbxvVhPOFMJI7nsfsT8OeIZm4h1loH223wXCYe6Y48Qbi9goPczjihGICupyJBg4prngmg/exec",
   endpoints: [],
   address: "mraianeto@gmail.com",
 };
