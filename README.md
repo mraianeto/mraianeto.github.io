@@ -12,7 +12,7 @@ index.html                    about page: bio, news, selected publications, "Fun
 publications/index.html       publications, rendered from assets/bibliography/papers.bib
 studies/index.html            reports, notes and talks, rendered from assets/bibliography/studies.bib
 cv/index.html                 CV, rendered from assets/json/cv.json
-messages/index.html           contact form (to my e-mail) + the button to the LaTeX editor
+messages/index.html           contact form with the rich message editor (to my e-mail) + the button to the LaTeX editor
 messages/latex/index.html     LaTeX message editor: source, PDF preview, symbols; sends me the PDF and the .tex
 404.html                      "page not found" + redirects from the old addresses (/cv.html, /assets/cv.pdf, ...)
 assets/
@@ -26,6 +26,8 @@ assets/
   js/cv.js                    cv.json -> al-folio CV cards
   js/cv-pdf.js                "View the CV here": the PDF on the cv page
   js/messages.js              contact form
+  js/rich-editor.js           the message editor: formatting, colours, symbols, emojis, LaTeX equations (tensor
+                              indices), code blocks, attachments up to 25 MB
   js/messages-send.js         sends a message (and its files) to my e-mail: my mailer, or mailto: meanwhile
   js/messages-config.js       the address of my mailer (tools/messages-mailer.gs) and my e-mail
   js/latex-editor.js          the LaTeX editor (compile, preview, log, symbols, sending)
@@ -57,6 +59,16 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   messages). The set-up steps (5 minutes, once) are in the comment at the top of the script. While `endpoint`
   is empty, the pages open the visitor's e-mail program (mailto:) instead, and the editor first downloads the
   PDF and the source for them to attach.
+- **Message editor** (`assets/js/rich-editor.js`, on /messages/): bold, italic, underline, strike-through,
+  super/subscript, letter colour and highlight, headings, quotes, lists, links; palettes of symbols (Greek,
+  ⊗ and the other math signs, arrows, index digits, ASCII, typography) and emojis; LaTeX equations (MathJax,
+  loaded when first needed) inline or on their own line, with a builder of upper, lower and mixed tensor
+  indices; code blocks in Courier that keep indentation (Tab, Shift+Tab, Enter keeps the indentation, ```
+  opens a block, `code` makes inline code, pasted code is recognised); images, PDFs and compressed files up
+  to 25 MB in all. The page sends the mailer a structured description of the message (never HTML), and the
+  mailer writes the HTML e-mail from it, with each equation as an inline PNG (LaTeX source as alt text and
+  listed at the end). This needs the mailer of December 2026 or later deployed (Deploy -> Manage deployments
+  -> New version); with `mailto:` the visitor's e-mail program receives the plain text, equations in LaTeX.
 - **Compiling:** the editor uses the public [LaTeX-on-HTTP](https://github.com/YtoTech/latex-on-http) service
   (`latex.ytotech.com`, TeX Live, pdfLaTeX / XeLaTeX / LuaLaTeX). It has a fair-use quota per IP (6 a minute,
   40 an hour, 150 a day; insisting after a refusal leads to a ban of up to a day), so the editor keeps below it

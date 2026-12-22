@@ -23,7 +23,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261244">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261245">
     <!-- Theme (must run before the page is painted) -->
     <script src="/assets/js/theme.js?v=20261125b"></script>
   </head>
@@ -68,25 +68,26 @@
           <p class="post-description">write me a message: it goes straight to my e-mail.</p>
         </header>
         <article>
-          <div class="msg-latex">
-            <a class="msg-latex-button" href="/messages/latex/"><i class="fa-solid fa-square-root-variable" aria-hidden="true"></i> Write me a message in LaTeX form</a>
-            <p>A complete LaTeX editor in the browser, with the PDF beside it, a palette of math symbols and every language (pdfLaTeX, XeLaTeX, LuaLaTeX): I receive your rendered PDF, and its source.</p>
-          </div>
-
-          <!-- Contact form: assets/js/messages.js + messages-send.js (to my e-mail; see messages-config.js) -->
+          <!-- Contact form: assets/js/messages.js + rich-editor.js (the message editor) + messages-send.js
+               (to my e-mail; see messages-config.js and tools/messages-mailer.gs) -->
           <form class="msg-form">
             <div class="msg-row">
-              <label>Your name <span class="msg-optional">(optional)</span> <input type="text" name="name" maxlength="120" autocomplete="name"></label>
-              <label>Your e-mail <span class="msg-optional">(optional, to get an answer)</span> <input type="email" name="email" maxlength="200" autocomplete="email"></label>
+              <label><span>Your name <span class="msg-optional">(optional)</span></span> <input type="text" name="name" maxlength="120" autocomplete="name"></label>
+              <label><span>Your e-mail</span> <input type="email" name="email" maxlength="200" autocomplete="email"></label>
             </div>
             <label>Subject <input type="text" name="subject" maxlength="200" placeholder="Message from your website"></label>
-            <label>Message <textarea name="message" required maxlength="20000" rows="8"></textarea></label>
+            <div class="msg-field">
+              <span class="msg-field-label">Message</span>
+              <div class="rte" data-rich-editor></div>
+            </div>
             <input type="text" name="website" class="msg-honey" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <button type="submit" class="msg-send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send message</button>
+            <div class="msg-actions">
+              <button type="submit" class="msg-send"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Send message</button>
+              <a class="msg-latex-button" href="/messages/latex/"><span>Write me a message in <span class="latex-logo" role="img" aria-label="LaTeX">L<span class="latex-a">A</span>T<span class="latex-e">E</span>X</span> form</span></a>
+            </div>
             <p class="msg-status" role="status" aria-live="polite"></p>
           </form>
           <noscript><p>Without JavaScript, please write to <a href="mailto:mraianeto@gmail.com">mraianeto@gmail.com</a>.</p></noscript>
-          <p class="msg-privacy">You can stay anonymous: name and e-mail are optional (without an e-mail I cannot answer you). Messages come straight to my e-mail; nothing else keeps them.</p>
         </article>
       </div>
     </div>
@@ -94,7 +95,8 @@
     <!-- JavaScripts -->
     <script src="/assets/js/common.js?v=20261125b" defer></script>
     <script src="/assets/js/messages-config.js?v=20261241" defer></script>
-    <script src="/assets/js/messages-send.js?v=20261241" defer></script>
-    <script src="/assets/js/messages.js?v=20261241" defer></script>
+    <script src="/assets/js/messages-send.js?v=20261245" defer></script>
+    <script src="/assets/js/rich-editor.js?v=20261245" defer></script>
+    <script src="/assets/js/messages.js?v=20261245" defer></script>
   </body>
 </html>
