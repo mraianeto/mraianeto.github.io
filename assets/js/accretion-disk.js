@@ -12,17 +12,28 @@
 // and limb darkening are free; spin and inclination are the ipole grid values.
 // Since I_ν/ν³ is invariant, I_ν = f⁻⁴ 2hν³/c² / (exp(hν/kT_obs) − 1) with T_obs = g f T(r): each
 // pixel is a blackbody at its observed colour temperature, which is what the spectrum sums.
+//
+// Overlays ("show ... radius"): the shadow edge is the critical curve (Bardeen 1973). The prograde
+// photon orbit, the ISCO and the outer horizon are equatorial circles; they are drawn where the observer
+// sees them: the direct image of each circle and, below the hole at high inclination, the secondary
+// one (rays that pass outside the disk first), ray traced here (see crossings).
+//
+// All text on the canvases is LaTeX, laid over them by tex-labels.js.
 (function () {
   const root = document.getElementById("disk-widget");
   if (!root) return;
   const $ = (id) => document.getElementById(id);
   const DATA = "/assets/data/disk/";
+  const TT = window.TexText;
 
   // ipole's constants (src/constants.h), cgs
   const CL = 2.99792458e10, HPL = 6.6260693e-27, KBOL = 1.3806505e-16, SIG = 5.6704e-5;
   const GNEWT = 6.6742e-8, MP = 1.67262171e-24, MSUN = 1.989e33, SIGMA_T = 0.665245873e-24;
   const KEV = 1.602176634e-9; // erg
   const YEAR = 3.15576e7; // s
+
+  // Opening view (index.json's "default" only sets the order in which the maps were rendered).
+  const VIEW = { a: 0.7, i: 85 };
 
   // Colour maps (matplotlib afmhot, RdBu, cividis; 64 steps): sequential for I, diverging around
   // g = 1 for the redshift, sequential for r.
@@ -45,17 +56,27 @@
     return [0, 1, 2].map((c) => L[k][c] + t * (L[k + 1][c] - L[k][c]));
   }
 
+  // Overlay curves: colours on the (always dark) image, the same as the swatches in the buttons.
+  const OVERLAY = {
+    ph: { colour: "#ff6ec7" }, // prograde photon orbit, lensed
+    isco: { colour: "#3ddc84" }, // ISCO, lensed
+    hor: { colour: "#4fc3f7" }, // outer horizon, lensed
+    sh: { colour: "#ffffff", dash: [6, 4] }, // shadow edge (critical curve)
+  };
+
   const state = {
     show: "inu", // inu | bol | g | r
     scale: "lin", // lin | log
     ai: 0, // index into index.spins
     ii: 0, // index into index.incls
-    logM: 1, // log10(M/Msun)
-    logMdot: -1, // log10(Mdot/Mdot_Edd)
+    logM: 0.5, // log10(M/Msun): M = 3.16 Msun
+    logMdot: Math.log10(0.2), // log10(Mdot/Mdot_Edd)
     logE: 0, // log10(E/keV)
-    fcol: 1.7,
+    fcol: 1,
     limb: 1,
+    ov: { ph: false, isco: false, hor: false, sh: false }, // overlays on the image
   };
+  let moreOpen = false; // the collapsible part (spectrum, more settings, readouts)
 
   let index = null; // assets/data/disk/index.json
   const cache = new Map(); // file name -> { g, r, mu } Float32Arrays
@@ -70,6 +91,8 @@
     return 3 + z2 - Math.sign(a || 1) * Math.sqrt((3 - z1) * (3 + z1 + 2 * z2));
   };
   const horizon = (a) => 1 + Math.sqrt(1 - a * a);
+  // Circular equatorial photon orbit, prograde (dir = +1) or retrograde (−1); Bardeen et al. 1972.
+  const photonOrbit = (a, dir = 1) => 2 * (1 + Math.cos((2 / 3) * Math.acos(-dir * a)));
   // Specific energy of the circular orbit at the ISCO (disk co-rotating with +φ; a < 0 is retrograde).
   const iscoEnergy = (a) => {
     const r = iscoRadius(a);
@@ -235,12 +258,327 @@
     }
   }
 
+  // ------------------------------------------------------------ radii on the image (ray tracing)
+  //
+  // Units GM/c² (M = 1), E = 1. An image point (α, β) of an observer at inclination i has
+  //   λ = L/E = −α sin i,   η = Q/E² = (α² − a²) cos² i + β²
+  // (Bardeen 1973; α > 0 to the right, β > 0 towards the projected spin axis, the approaching side of a
+  // prograde disk on the left, as in the ipole maps). In Mino time τ (dτ = dτ_proper/Σ):
+  //   (du/dτ)² = U(u) = η + (a² − η − λ²) u² − a² u⁴,        u = cos θ,
+  //   (dx/dτ)² = X(x) = 1 + A x² + 2C x³ − a² η x⁴,          x = 1/r,
+  // with A = a² − η − λ², C = η + (λ − a)²  (X = R(r)/r⁴ for the usual radial potential R).
+  // θ part: with U = (u₊² − u²)(a² u² − a² u₋²) and u = u₊ sin φ, du/√U = dφ/√(P sin²φ + Q),
+  // P = a² u₊², Q = −a² u₋², whose integral from 0 to φ is sin φ R_F(Q cos²φ, Q + P sin²φ, Q).
+  // The first crossing of the equator (u = 0) comes after G = F(φ_o) if β ≤ 0 (the ray heads straight
+  // for the equator), or G = 2F(π/2) − F(φ_o) if β > 0 (over the turning point u₊), sin φ_o = cos i/u₊.
+  // The n-th crossing (n = 0 first, the direct image; n = 1 the second) comes 2n F(π/2) later.
+  // Radial part: d²x/dτ² = X'(x)/2 from the camera (x = 1/r_cam, inward) for those Mino times, with an
+  // adaptive Dormand–Prince 5(4) step; turning points and the horizon need no special treatment.
+  // x = 1/r at those moments is where the ray crosses the equator; the image of the circle r = R is the
+  // contour x = 1/R of that map (marching squares). The ipole camera sits at r_cam = 1000: its screen
+  // coordinates are (1 + 2/r_cam) times the impact parameters at infinity used here. With that, and
+  // emission from the first crossing that lands on the disk (n = 0, else 1, ...), this reproduces the
+  // emission radius stored in the ipole maps to a median 0.05–0.3 % (99th percentile < 0.8 %) for every
+  // spin and inclination checked, 5° to 85°.
+
+  // Carlson's R_F (duplication; Numerical Recipes, rf), at most one argument zero.
+  function carlsonRF(x, y, z) {
+    let xt = x;
+    let yt = y;
+    let zt = z;
+    let ave;
+    let dx;
+    let dy;
+    let dz;
+    for (let it = 0; it < 100; it += 1) {
+      const sx = Math.sqrt(xt);
+      const sy = Math.sqrt(yt);
+      const sz = Math.sqrt(zt);
+      const lam = sx * (sy + sz) + sy * sz;
+      xt = 0.25 * (xt + lam);
+      yt = 0.25 * (yt + lam);
+      zt = 0.25 * (zt + lam);
+      ave = (xt + yt + zt) / 3;
+      dx = (ave - xt) / ave;
+      dy = (ave - yt) / ave;
+      dz = (ave - zt) / ave;
+      if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz)) < 0.0025) break;
+    }
+    const e2 = dx * dy - dz * dz;
+    const e3 = dx * dy * dz;
+    return (1 + (e2 / 24 - 0.1 - (3 * e3) / 44) * e2 + e3 / 14) / Math.sqrt(ave);
+  }
+
+  // Dormand–Prince 5(4) tableau.
+  const DP_A = [
+    [],
+    [1 / 5],
+    [3 / 40, 9 / 40],
+    [44 / 45, -56 / 15, 32 / 9],
+    [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
+    [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656],
+    [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84],
+  ];
+  const DP_B = [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84, 0];
+  const DP_E = [71 / 57600, 0, -71 / 16695, 71 / 1920, -17253 / 339200, 22 / 525, -1 / 40];
+  const KX = new Float64Array(7);
+  const KV = new Float64Array(7);
+
+  // x = 1/r after the Mino times times[0] < times[1] < ... from x0 (moving inward), written to out;
+  // 0 once the ray has escaped, xcap once it has fallen to r < 1/xcap. The first value continues
+  // smoothly inside the horizon x = xh (so that its contour at r₊ is clean), but a ray that has
+  // entered the horizon is captured: every later crossing is xcap.
+  function radialX(A, C, E4, times, x0, xh, xcap, out) {
+    const acc = (x) => x * (A + x * (3 * C - 2 * E4 * x)); // X'(x)/2
+    let x = x0;
+    let v = Math.sqrt(Math.max(0, 1 + x0 * x0 * (A + x0 * (2 * C - E4 * x0))));
+    let t = 0;
+    let k = 0;
+    let h = Math.min(times[0], 0.02);
+    let captured = false;
+    for (let step = 0; step < 40000 && k < times.length; step += 1) {
+      const T = times[k];
+      const last = t + h >= T;
+      if (last) h = T - t;
+      for (let s = 0; s < 7; s += 1) {
+        let xs = x;
+        let vs = v;
+        for (let j = 0; j < s; j += 1) {
+          xs += h * DP_A[s][j] * KX[j];
+          vs += h * DP_A[s][j] * KV[j];
+        }
+        KX[s] = vs;
+        KV[s] = acc(xs);
+      }
+      let xn = x;
+      let vn = v;
+      let ex = 0;
+      let ev = 0;
+      for (let s = 0; s < 7; s += 1) {
+        xn += h * DP_B[s] * KX[s];
+        vn += h * DP_B[s] * KV[s];
+        ex += h * DP_E[s] * KX[s];
+        ev += h * DP_E[s] * KV[s];
+      }
+      const err = Math.max(Math.abs(ex) / (1e-9 + 1e-7 * Math.max(Math.abs(x), Math.abs(xn))), Math.abs(ev) / (1e-9 + 1e-7 * Math.max(Math.abs(v), Math.abs(vn))));
+      if (err <= 1) {
+        x = xn;
+        v = vn;
+        t = last ? T : t + h;
+        if (x > xcap) return out.fill(xcap, k);
+        if (x < 0) return out.fill(0, k);
+        if (x > xh) captured = true;
+        if (last) {
+          out[k] = x;
+          k += 1;
+        }
+        if (captured && k > 0) return out.fill(xcap, k);
+      }
+      h *= Math.min(5, Math.max(0.2, 0.9 * Math.pow(Math.max(err, 1e-12), -0.2)));
+    }
+    return out.fill(x, k);
+  }
+
+  // x = 1/r at the first `count` crossings of the equatorial plane by the ray of the ipole screen
+  // point (α, β) (see above): out[n] for the (n+1)-th crossing.
+  function crossings(a, incl, alpha, beta, rcam, xcap, count = 1) {
+    const out = new Float64Array(count);
+    const cam = 1 + 2 / rcam;
+    const al = alpha * cam;
+    const be = beta * cam;
+    const so = Math.sin(incl);
+    const co = Math.cos(incl);
+    const lam = -al * so;
+    const eta = (al * al - a * a) * co * co + be * be;
+    if (!(eta > 1e-12)) return out.fill(xcap); // never reaches the equator (η ≤ 0): falls in
+    const a2 = a * a;
+    const A = a2 - eta - lam * lam;
+    const D = Math.sqrt(A * A + 4 * a2 * eta);
+    const up2 = A > 0 ? (A + D) / (2 * a2) : (2 * eta) / (D - A); // u₊²
+    const P = a2 * up2;
+    const Q = A > 0 ? (2 * a2 * eta) / (A + D) : (D - A) / 2; // −a² u₋²
+    const s = Math.min(1, co / Math.sqrt(up2));
+    const Fo = s * carlsonRF(Q * (1 - s * s), Q + P * s * s, Q);
+    const K = carlsonRF(0, Q + P, Q);
+    const G0 = be > 0 ? 2 * K - Fo : Fo;
+    const times = Array.from({ length: count }, (_, n) => G0 + 2 * n * K);
+    return radialX(A, eta + (lam - a) ** 2, a2 * eta, times, 1 / rcam, 1 / (1 + Math.sqrt(1 - a2)), xcap, out);
+  }
+  const crossX = (a, incl, al, be, rcam, xcap, n = 0) => crossings(a, incl, al, be, rcam, xcap, n + 1)[n];
+
+  // Contour v = level of a field on an N×N grid over [−L, L]² (row 0 at β = +L): segments
+  // [α1, β1, α2, β2, ...] (marching squares, saddles resolved by the cell average). keep(p): optional
+  // filter on grid points; a cell is used if at least two of its corners pass. Cells where the field
+  // jumps from an escaped ray (0) to one beyond the level (a fall-in/escape boundary near the critical
+  // curve, not a crossing at the level) are skipped.
+  function contour(V, N, L, level, keep) {
+    const out = [];
+    const h = (2 * L) / (N - 1);
+    for (let j = 0; j < N - 1; j += 1) {
+      for (let i = 0; i < N - 1; i += 1) {
+        if (keep) {
+          const p = j * N + i;
+          if (keep(p) + keep(p + 1) + keep(p + N) + keep(p + N + 1) < 2) continue;
+        }
+        const v = [V[j * N + i] - level, V[j * N + i + 1] - level, V[(j + 1) * N + i + 1] - level, V[(j + 1) * N + i] - level];
+        const idx = (v[0] > 0 ? 1 : 0) | (v[1] > 0 ? 2 : 0) | (v[2] > 0 ? 4 : 0) | (v[3] > 0 ? 8 : 0);
+        if (idx === 0 || idx === 15) continue;
+        if (v.some((d) => d === -level)) continue; // an escaped ray (0) next to one beyond the level
+        const al = -L + i * h;
+        const be = L - j * h;
+        const f = (p, q) => p / (p - q);
+        // edges: 0 top (corners 0-1), 1 right (1-2), 2 bottom (3-2), 3 left (0-3)
+        const P = [
+          () => [al + f(v[0], v[1]) * h, be],
+          () => [al + h, be - f(v[1], v[2]) * h],
+          () => [al + f(v[3], v[2]) * h, be - h],
+          () => [al, be - f(v[0], v[3]) * h],
+        ];
+        let pairs;
+        if (idx === 5 || idx === 10) {
+          const centre = (v[0] + v[1] + v[2] + v[3]) / 4 > 0;
+          // idx 5: corners 0 and 2 above; idx 10: corners 1 and 3 above
+          pairs = (idx === 5) === centre ? [[0, 1], [2, 3]] : [[3, 0], [1, 2]];
+        } else {
+          const cut = [0, 1, 2, 3].filter((e) => (v[e] > 0) !== (v[(e + 1) % 4] > 0));
+          // edge e joins corners e and e+1 (edge 2 joins 2 and 3, edge 3 joins 3 and 0)
+          pairs = [[cut[0], cut[1]]];
+        }
+        for (const [p, q] of pairs) out.push(...P[p](), ...P[q]());
+      }
+    }
+    return Float32Array.from(out);
+  }
+
+  // Critical curve (shadow edge) for an observer at infinity (Bardeen 1973): spherical photon orbits
+  // of radius r between the prograde and retrograde equatorial ones,
+  //   λ = (r²(3 − r) − a²(r + 1)) / (a(r − 1)),   η = r³(4a² − r(r − 3)²) / (a²(r − 1)²),
+  //   α = −λ / sin i,   β = ±√(η + a² cos² i − λ² cot² i).
+  // Also its mean radius about its centre, (1/2π)∮R dϑ. (On the ipole screen, divide by 1 + 2/r_cam.)
+  function criticalCurve(a, incl) {
+    const pts = [];
+    if (a < 1e-6) {
+      const R = Math.sqrt(27);
+      for (let k = 0; k <= 360; k += 1) pts.push([R * Math.cos((2 * Math.PI * k) / 360), R * Math.sin((2 * Math.PI * k) / 360)]);
+      return { pts, mean: R, centre: 0 };
+    }
+    const so = Math.sin(incl);
+    const co = Math.cos(incl);
+    const lam = (r) => (r * r * (3 - r) - a * a * (r + 1)) / (a * (r - 1));
+    const eta = (r) => (r ** 3 * (4 * a * a - r * (r - 3) ** 2)) / (a * a * (r - 1) ** 2);
+    const b2 = (r) => eta(r) + a * a * co * co - ((lam(r) * co) / so) ** 2;
+    const r1 = photonOrbit(a, 1);
+    const r2 = photonOrbit(a, -1);
+    let rm = r1;
+    for (let k = 1; k < 400; k += 1) {
+      const r = r1 + ((r2 - r1) * k) / 400;
+      if (b2(r) > b2(rm)) rm = r;
+    }
+    const zero = (lo, hi) => {
+      // b2(lo) and b2(hi) of opposite signs
+      const slo = b2(lo) > 0;
+      for (let it = 0; it < 100; it += 1) {
+        const mid = 0.5 * (lo + hi);
+        if (b2(mid) > 0 === slo) lo = mid;
+        else hi = mid;
+      }
+      return 0.5 * (lo + hi);
+    };
+    const ra = b2(r1) >= 0 ? r1 : zero(r1, rm);
+    const rb = b2(r2) >= 0 ? r2 : zero(rm, r2);
+    const n = 360;
+    const upper = [];
+    for (let k = 0; k <= n; k += 1) {
+      const r = ra + ((rb - ra) * (1 - Math.cos((Math.PI * k) / n))) / 2;
+      upper.push([-lam(r) / so, Math.sqrt(Math.max(0, b2(r)))]);
+    }
+    for (const p of upper) pts.push(p);
+    for (let k = upper.length - 2; k >= 1; k -= 1) pts.push([upper[k][0], -upper[k][1]]);
+    pts.push(pts[0]);
+    const xs = pts.map((p) => p[0]);
+    const centre = (Math.min(...xs) + Math.max(...xs)) / 2;
+    let sum = 0;
+    let turn = 0;
+    for (let k = 1; k < pts.length; k += 1) {
+      const t0 = Math.atan2(pts[k - 1][1], pts[k - 1][0] - centre);
+      const t1 = Math.atan2(pts[k][1], pts[k][0] - centre);
+      let dt = t1 - t0;
+      dt -= 2 * Math.PI * Math.round(dt / (2 * Math.PI));
+      sum += 0.5 * (Math.hypot(pts[k - 1][0] - centre, pts[k - 1][1]) + Math.hypot(pts[k][0] - centre, pts[k][1])) * Math.abs(dt);
+      turn += Math.abs(dt);
+    }
+    return { pts, mean: sum / turn, centre };
+  }
+
+  // Ray-traced rings, per ipole map (a*, i): computed in slices between frames, then cached.
+  const TRACE_N = 221; // grid points per side
+  const TRACE_L = 11; // half-width of the traced square [GM/c²]
+  const traced = new Map(); // map key -> { ph, isco, hor } contour segments
+  const shadows = new Map(); // map key -> critical curve
+  let tracing = null;
+
+  function traceJob(key, a, incl) {
+    const N = TRACE_N;
+    const L = TRACE_L;
+    const rp = horizon(a);
+    const xcap = 1.6 / rp;
+    const rcam = index.rcam || 1000;
+    const V0 = new Float32Array(N * N); // first crossing, x = 1/r
+    const V1 = new Float32Array(N * N); // second crossing
+    const job = { key, j: 0 };
+    tracing = job;
+    const slice = () => {
+      if (tracing !== job) return; // superseded
+      const t0 = performance.now();
+      while (job.j < N && performance.now() - t0 < 12) {
+        const be = L - (2 * L * job.j) / (N - 1);
+        for (let i = 0; i < N; i += 1) {
+          const x = crossings(a, incl, -L + (2 * L * i) / (N - 1), be, rcam, xcap, 2);
+          V0[job.j * N + i] = x[0];
+          V1[job.j * N + i] = x[1];
+        }
+        job.j += 1;
+      }
+      if (job.j < N) {
+        setTimeout(slice, 0);
+        return;
+      }
+      tracing = null;
+      // The second image is drawn where the first crossing passes outside the disk (r > r_out): the
+      // underside of the far disk seen below the hole at high inclination. (Rays whose first crossing
+      // falls in the gap between the horizon and the ISCO also show the disk again, but only in a
+      // sliver about one pixel wide, next to the shadow edge; that image is left out.)
+      const xout = 1 / index.r_out;
+      const outside = (p) => V0[p] < xout;
+      const both = (R) => ({ direct: contour(V0, N, L, 1 / R), second: contour(V1, N, L, 1 / R, outside) });
+      if (traced.size >= 12) traced.delete(traced.keys().next().value);
+      traced.set(key, { ph: both(photonOrbit(a, 1)), isco: both(iscoRadius(a)), hor: both(rp) });
+      redraw();
+    };
+    setTimeout(slice, 0);
+  }
+
+  // Rings of the current map, or null while they are being traced (tracing starts if needed).
+  function rings() {
+    if (!mapsKey) return null;
+    const done = traced.get(mapsKey);
+    if (done) return done;
+    if (!tracing || tracing.key !== mapsKey) traceJob(mapsKey, derived.a, (index.incls[state.ii] * Math.PI) / 180);
+    return null;
+  }
+  function shadow() {
+    if (!shadows.has(mapsKey)) shadows.set(mapsKey, criticalCurve(derived.a, (index.incls[state.ii] * Math.PI) / 180));
+    return shadows.get(mapsKey);
+  }
+
   // ------------------------------------------------------------ drawing
 
   const imgCanvas = $("disk-canvas");
   const specCanvas = $("disk-spectrum");
   const ictx = imgCanvas.getContext("2d");
   const sctx = specCanvas.getContext("2d");
+  const imgLabels = TT.layer($("disk-image-labels"));
+  const specLabels = TT.layer($("disk-spectrum-labels"));
   const off = document.createElement("canvas");
   const octx = off.getContext("2d");
   let layout = null; // image placement, for hover
@@ -267,19 +605,51 @@
     return [w, h];
   }
 
-  // 1.2e+7 -> "1.2×10⁷"
+  // Numbers. sci: plain text for the readouts table (1.2e+7 -> "1.2×10⁷"); sciTex: the same in TeX.
   const SUP = { "-": "⁻", 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹" };
+  function mantissa(x, digits) {
+    let e = Math.floor(Math.log10(Math.abs(x)));
+    let ms = (x / 10 ** e).toPrecision(digits);
+    if (Math.abs(parseFloat(ms)) >= 10) {
+      e += 1;
+      ms = (x / 10 ** e).toPrecision(digits);
+    }
+    return [ms, e];
+  }
   function sci(x, digits = 2) {
     if (!Number.isFinite(x)) return "–";
     if (x === 0) return "0";
-    const e = Math.floor(Math.log10(Math.abs(x)));
-    if (e >= -2 && e <= 3) return String(+x.toPrecision(digits));
-    const m = x / 10 ** e;
-    const ms = m.toPrecision(digits);
+    const e0 = Math.floor(Math.log10(Math.abs(x)));
+    if (e0 >= -2 && e0 <= 3) return String(+x.toPrecision(digits));
+    const [ms, e] = mantissa(x, digits);
     const pow = `10${String(e).split("").map((c) => SUP[c]).join("")}`;
     return ms === "1" || ms === "1.0" ? pow : `${ms}×${pow}`;
   }
-  const pow10 = (e) => `10${String(e).split("").map((c) => SUP[c]).join("")}`;
+  function sciTex(x, digits = 2) {
+    if (!Number.isFinite(x)) return "\\text{–}";
+    if (x === 0) return "0";
+    const e0 = Math.floor(Math.log10(Math.abs(x)));
+    if (e0 >= -2 && e0 <= 3) return String(+x.toPrecision(digits));
+    const [ms, e] = mantissa(x, digits);
+    return ms === "1" || ms === "1.0" ? `10^{${e}}` : `${ms}\\times 10^{${e}}`;
+  }
+  function fmtE(e) {
+    if (e >= 1) return `${+e.toPrecision(3)} keV`;
+    if (e >= 1e-3) return `${+(e * 1e3).toPrecision(3)} eV`;
+    return `${+(e * 1e6).toPrecision(3)} meV`;
+  }
+  function fmtETex(e) {
+    if (e >= 1) return `${+e.toPrecision(3)}\\,\\mathrm{keV}`;
+    if (e >= 1e-3) return `${+(e * 1e3).toPrecision(3)}\\,\\mathrm{eV}`;
+    return `${+(e * 1e6).toPrecision(3)}\\,\\mathrm{meV}`;
+  }
+  const UNIT_GM = "GM/c^2";
+
+  // Approximate width of a TeX label in px (to choose one or two caption lines before typesetting).
+  function texWidth(ctx, tex) {
+    ctx.font = "13px 'Times New Roman', serif";
+    return ctx.measureText(TT.plain(tex)).width * 1.1;
+  }
 
   function displayRange() {
     const d = derived;
@@ -306,28 +676,51 @@
   }
   const lutName = () => (state.show === "g" ? "rdbu" : state.show === "r" ? "cividis" : "hot");
 
-  // Colour-bar caption: one line, or quantity and units on two lines when it is wider than the canvas.
+  // Colour-bar caption (TeX): quantity and units, on one line or two when it is wider than the canvas.
+  function colourbarCaption() {
+    switch (state.show) {
+      case "g":
+        return ["\\text{redshift } g = \\nu_{\\rm obs}/\\nu_{\\rm emit}", "\\text{(red: } g < 1\\text{, blue: } g > 1\\text{)}"];
+      case "r":
+        return [`\\text{emission radius } r\\ \\ [${UNIT_GM}]`, "\\text{(inner edge: ISCO)}"];
+      case "bol":
+        return ["\\text{bolometric intensity } I", "[\\mathrm{erg\\,s^{-1}\\,cm^{-2}\\,sr^{-1}}]"];
+      default:
+        return [`\\text{specific intensity } I_\\nu \\text{ at } ${fmtETex(Math.pow(10, state.logE))}`, "[\\mathrm{erg\\,s^{-1}\\,cm^{-2}\\,Hz^{-1}\\,sr^{-1}}]"];
+    }
+  }
   function captionLines(width) {
-    const label = colourbarLabel();
-    ictx.font = "11px Roboto, sans-serif";
-    if (ictx.measureText(label).width <= width - 8) return [label];
-    const k = label.indexOf("  [") >= 0 ? label.indexOf("  [") : label.indexOf("  (");
-    return k > 0 ? [label.slice(0, k), label.slice(k + 2)] : [label];
+    const [what, unit] = colourbarCaption();
+    const one = `${what}\\quad ${unit}`;
+    return texWidth(ictx, one) <= width - 8 ? [one] : [what, unit];
   }
 
+  // Ticks of the colour bar; fewer on a narrow bar (the labels are about 60 px wide).
+  function colourbarTicks(rg, S) {
+    if (rg.kind === "g") {
+      const vals = [rg.lo, Math.sqrt(rg.lo), 1, Math.sqrt(rg.hi), rg.hi];
+      return vals.map((v) => [v, v.toFixed(2)]);
+    }
+    if (rg.kind === "r") {
+      const vals = [rg.lo, 5, 10, 15, 20].filter((v, k) => k === 0 || v > rg.lo + 2);
+      return vals.map((v, k) => [v, k === 0 ? v.toFixed(2) : String(v)]);
+    }
+    if (!(rg.hi > 0)) return [];
+    if (state.scale === "log") return [-3, -2, -1, 0].map((e) => [rg.hi * 10 ** e, sciTex(rg.hi * 10 ** e)]);
+    return (S < 360 ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]).map((t) => [t * rg.hi, t === 0 ? "0" : sciTex(t * rg.hi)]);
+  }
+
+  const LINE = 17; // caption line height [px]
+
   function drawImage(message) {
-    // 8 top + S image + 40 axis + 12 bar + 18 ticks + 16 per caption line + 6
-    const [W, H] = sizeCanvas(imgCanvas, ictx, (w) => w - 56 + 8 + 40 + 12 + 18 + 16 * captionLines(w).length + 6);
+    // 8 top + S image + 40 axis + 12 bar + 18 ticks + one line per caption line + 6
+    const [W, H] = sizeCanvas(imgCanvas, ictx, (w) => w - 56 + 8 + 40 + 12 + 18 + LINE * captionLines(w).length + 6);
     const c = colours();
     ictx.clearRect(0, 0, W, H);
+    imgLabels.begin();
     if (!derived) {
-      if (message) {
-        ictx.fillStyle = c.text;
-        ictx.font = "13px Roboto, sans-serif";
-        ictx.textAlign = "center";
-        ictx.textBaseline = "middle";
-        ictx.fillText(message.length > 60 ? `${message.slice(0, 60)}…` : message, W / 2, H / 2);
-      }
+      if (message) imgLabels.html("message", message, W / 2, H / 2, { maxWidth: W - 40, cls: "ink" });
+      imgLabels.end();
       return;
     }
     const left = 46;
@@ -361,12 +754,13 @@
     if (!(rg.hi > 0)) {
       // I_ν underflows to 0 in every pixel: E is far above the Wien cutoff of the hottest pixel.
       const kTobs = (KBOL * derived.TobsMax) / KEV;
-      ictx.fillStyle = "#e8e8e8";
-      ictx.font = "13px Roboto, sans-serif";
-      ictx.textAlign = "center";
-      ictx.textBaseline = "middle";
-      ictx.fillText(`No measurable emission at E = ${fmtE(Math.pow(10, state.logE))}:`, left + S / 2, top + S / 2 - 10);
-      ictx.fillText(`the hottest pixel has kT_obs = ${fmtE(kTobs)} (Wien cutoff).`, left + S / 2, top + S / 2 + 10);
+      imgLabels.html(
+        "message",
+        `No measurable emission at \\(E = ${fmtETex(Math.pow(10, state.logE))}\\): the hottest pixel has \\(kT_{\\rm obs} = ${fmtETex(kTobs)}\\) (Wien cutoff).`,
+        left + S / 2,
+        top + S / 2,
+        { maxWidth: S - 40, cls: "on-image" },
+      );
     }
     ictx.strokeStyle = c.divider;
     ictx.lineWidth = 1;
@@ -376,9 +770,8 @@
     const half = index.fov / 2;
     const X = (al) => left + ((al + half) / index.fov) * S;
     const Y = (be) => top + ((half - be) / index.fov) * S;
-    ictx.fillStyle = c.text;
+    drawOverlays(X, Y, left, top, S);
     ictx.strokeStyle = c.text;
-    ictx.font = "11px Roboto, sans-serif";
     for (const t of [-20, -10, 0, 10, 20]) {
       ictx.beginPath();
       ictx.moveTo(X(t), top + S);
@@ -386,26 +779,12 @@
       ictx.moveTo(left, Y(t));
       ictx.lineTo(left - 4, Y(t));
       ictx.stroke();
-      ictx.textAlign = "center";
-      ictx.textBaseline = "top";
-      ictx.fillText(String(t), X(t), top + S + 6);
-      ictx.textAlign = "right";
-      ictx.textBaseline = "middle";
-      ictx.fillText(String(t), left - 6, Y(t));
+      imgLabels.tex(`ax${t}`, String(t), X(t), top + S + 6, { ax: 0.5, ay: 0 });
+      imgLabels.tex(`ay${t}`, String(t), left - 6, Y(t), { ax: 1, ay: 0.5 });
     }
-    ictx.textAlign = "center";
-    ictx.textBaseline = "top";
-    ictx.fillText("α  [GM/c²]", left + S / 2, top + S + 20);
-    ictx.save();
-    ictx.translate(11, top + S / 2);
-    ictx.rotate(-Math.PI / 2);
-    ictx.textBaseline = "middle";
-    ictx.fillText("β  [GM/c²]", 0, 0);
-    ictx.restore();
-    ictx.textAlign = "left";
-    ictx.textBaseline = "top";
-    ictx.fillStyle = "#e8e8e8";
-    ictx.fillText(`a* = ${derived.a},  i = ${index.incls[state.ii]}°`, left + 8, top + 7);
+    imgLabels.tex("alpha", `\\alpha\\ \\ [${UNIT_GM}]`, left + S / 2, top + S + 21, { ax: 0.5, ay: 0 });
+    imgLabels.tex("beta", `\\beta\\ \\ [${UNIT_GM}]`, 11, top + S / 2, { rotate: -90 });
+    imgLabels.tex("corner", `a_* = ${derived.a},\\ \\ i = ${index.incls[state.ii]}^\\circ`, left + 8, top + 7, { ax: 0, ay: 0, cls: "on-image" });
 
     // colour bar
     const cbH = 12;
@@ -418,57 +797,94 @@
     ictx.fillRect(left, cbTop, S, cbH);
     ictx.strokeStyle = c.divider;
     ictx.strokeRect(left + 0.5, cbTop + 0.5, S - 1, cbH - 1);
-    const ticks = colourbarTicks(rg);
-    ictx.fillStyle = c.text;
     ictx.strokeStyle = c.text;
-    ictx.textBaseline = "top";
-    for (const [v, label] of ticks) {
+    colourbarTicks(rg, S).forEach(([v, label], k) => {
       const x = left + Math.min(1, Math.max(0, norm(v, rg))) * S;
       ictx.beginPath();
       ictx.moveTo(x, cbTop + cbH);
       ictx.lineTo(x, cbTop + cbH + 4);
       ictx.stroke();
-      ictx.textAlign = x < left + 10 ? "left" : x > left + S - 10 ? "right" : "center";
-      ictx.fillText(label, x, cbTop + cbH + 6);
-    }
-    ictx.textAlign = "center";
-    ictx.font = "11px Roboto, sans-serif";
-    captionLines(W).forEach((line, k) => ictx.fillText(line, W / 2, cbTop + cbH + 22 + 16 * k));
+      imgLabels.tex(`cb${k}`, label, x, cbTop + cbH + 5, { ax: x < left + 10 ? 0 : x > left + S - 10 ? 1 : 0.5, ay: 0 });
+    });
+    captionLines(W).forEach((line, k) => imgLabels.tex(`cap${k}`, line, W / 2, cbTop + cbH + 23 + LINE * k, { ax: 0.5, ay: 0 }));
+    imgLabels.end();
   }
 
-  function colourbarLabel() {
-    switch (state.show) {
-      case "g":
-        return "redshift g = ν_obs / ν_emit  (dimensionless; red: g < 1, blue: g > 1)";
-      case "r":
-        return "emission radius r  [GM/c²]   (inner edge: ISCO)";
-      case "bol":
-        return "bolometric intensity I  [erg s⁻¹ cm⁻² sr⁻¹]";
-      default:
-        return `specific intensity I_ν at ${fmtE(Math.pow(10, state.logE))}  [erg s⁻¹ cm⁻² Hz⁻¹ sr⁻¹]`;
+  // Overlays on the image: lensed rings (ray traced) and the shadow edge, with a legend.
+  function drawOverlays(X, Y, left, top, S) {
+    const keys = ["ph", "isco", "hor", "sh"].filter((k) => state.ov[k]);
+    if (!keys.length) return;
+    const tr = keys.some((k) => k !== "sh") ? rings() : null;
+    const sh = state.ov.sh ? shadow() : null;
+    ictx.save();
+    ictx.beginPath();
+    ictx.rect(left, top, S, S);
+    ictx.clip();
+    ictx.lineJoin = "round";
+    ictx.lineCap = "round";
+    const stroke = (path, { colour, dash }, width = 1.75) => {
+      ictx.setLineDash([]);
+      ictx.strokeStyle = "rgba(0, 0, 0, 0.6)";
+      ictx.lineWidth = width + 2.25;
+      ictx.stroke(path);
+      ictx.setLineDash(dash || []);
+      ictx.strokeStyle = colour;
+      ictx.lineWidth = width;
+      ictx.stroke(path);
+      ictx.setLineDash([]);
+    };
+    const segments = (segs) => {
+      const path = new Path2D();
+      for (let q = 0; q < segs.length; q += 4) {
+        path.moveTo(X(segs[q]), Y(segs[q + 1]));
+        path.lineTo(X(segs[q + 2]), Y(segs[q + 3]));
+      }
+      return path;
+    };
+    for (const k of ["hor", "ph", "isco"]) {
+      if (!state.ov[k] || !tr) continue;
+      stroke(segments(tr[k].second), OVERLAY[k], 1.25); // secondary image, where visible
+      stroke(segments(tr[k].direct), OVERLAY[k]);
     }
-  }
+    if (sh) {
+      const cam = 1 + 2 / (index.rcam || 1000);
+      const path = new Path2D();
+      sh.pts.forEach(([al, be], q) => (q ? path.lineTo(X(al / cam), Y(be / cam)) : path.moveTo(X(al / cam), Y(be / cam))));
+      stroke(path, OVERLAY.sh);
+    }
+    ictx.restore();
 
-  function colourbarTicks(rg) {
-    if (rg.kind === "g") {
-      const vals = [rg.lo, Math.sqrt(rg.lo), 1, Math.sqrt(rg.hi), rg.hi];
-      return vals.map((v) => [v, v.toFixed(2)]);
-    }
-    if (rg.kind === "r") {
-      const vals = [rg.lo, 5, 10, 15, 20].filter((v, k) => k === 0 || v > rg.lo + 2);
-      return vals.map((v, k) => [v, k === 0 ? v.toFixed(2) : String(v)]);
-    }
-    if (!(rg.hi > 0)) return [];
-    if (state.scale === "log") return [-3, -2, -1, 0].map((e) => [rg.hi * 10 ** e, sci(rg.hi * 10 ** e)]);
-    return [0, 0.25, 0.5, 0.75, 1].map((t) => [t * rg.hi, t === 0 ? "0" : sci(t * rg.hi)]);
+    // legend, bottom left inside the image
+    const a = derived.a;
+    const wait = tr ? "" : "\\ \\ (\\text{tracing}\\ldots)";
+    const text = {
+      ph: `r_{\\rm ph} = ${photonOrbit(a, 1).toFixed(2)}${wait}`,
+      isco: `r_{\\rm ISCO} = ${iscoRadius(a).toFixed(2)}${wait}`,
+      hor: `r_+ = ${horizon(a).toFixed(2)}${wait}`,
+      sh: sh ? `\\bar R_{\\rm sh} = ${sh.mean.toFixed(2)}` : "",
+    };
+    const rowH = 18;
+    const boxW = 34 + Math.max(...keys.map((k) => texWidth(ictx, text[k]))) + 8;
+    const boxH = rowH * keys.length + 8;
+    const bx = left + 6;
+    const by = top + S - 6 - boxH;
+    ictx.fillStyle = "rgba(0, 0, 0, 0.55)";
+    ictx.fillRect(bx, by, boxW, boxH);
+    keys.forEach((k, q) => {
+      const y = by + 4 + rowH * (q + 0.5);
+      const path = new Path2D();
+      path.moveTo(bx + 6, y);
+      path.lineTo(bx + 28, y);
+      stroke(path, OVERLAY[k]);
+      imgLabels.tex(`leg-${k}`, text[k], bx + 34, y, { ax: 0, ay: 0.5, cls: "on-image" });
+    });
   }
 
   // ---- spectrum: log-log νL_ν vs E, one axis
   let specLayout = null;
-  const LEGEND = ["ipole image (relativistic)", "same disk, flat space, no shifts"];
+  const LEGEND = ["\\text{ipole image (relativistic)}", "\\text{same disk, flat space, no shifts}"];
   function legendRows(width) {
-    sctx.font = "11px Roboto, sans-serif";
-    const total = LEGEND.reduce((sum, label) => sum + 28 + sctx.measureText(label).width + 18, 0);
+    const total = LEGEND.reduce((sum, label) => sum + 28 + texWidth(sctx, label) + 18, 0);
     return total <= width - 52 ? 1 : 2;
   }
 
@@ -476,7 +892,11 @@
     const [W, H] = sizeCanvas(specCanvas, sctx, (w) => (w * 11) / 16 + 16 * (legendRows(w) - 1));
     const c = colours();
     sctx.clearRect(0, 0, W, H);
-    if (!derived) return;
+    specLabels.begin();
+    if (!derived) {
+      specLabels.end();
+      return;
+    }
     const sp = derived.spectrum;
     const rows = legendRows(W);
     const left = 52;
@@ -495,9 +915,7 @@
     specLayout = { left, pw, X, x0, x1 };
 
     // grid and decade ticks
-    sctx.font = "11px Roboto, sans-serif";
     sctx.strokeStyle = c.grid;
-    sctx.fillStyle = c.text;
     sctx.lineWidth = 1;
     for (let e = Math.ceil(x0); e <= x1; e += 1) {
       const x = X(10 ** e);
@@ -505,9 +923,7 @@
       sctx.moveTo(x, top);
       sctx.lineTo(x, top + ph);
       sctx.stroke();
-      sctx.textAlign = "center";
-      sctx.textBaseline = "top";
-      sctx.fillText(pow10(e), x, top + ph + 4);
+      specLabels.tex(`x${e}`, `10^{${e}}`, x, top + ph + 4, { ax: 0.5, ay: 0 });
     }
     for (let e = Math.ceil(y0); e <= y1; e += 1) {
       const y = Y(10 ** e);
@@ -515,29 +931,24 @@
       sctx.moveTo(left, y);
       sctx.lineTo(left + pw, y);
       sctx.stroke();
-      sctx.textAlign = "right";
-      sctx.textBaseline = "middle";
-      sctx.fillText(pow10(e), left - 5, y);
+      specLabels.tex(`y${e}`, `10^{${e}}`, left - 5, y, { ax: 1, ay: 0.5 });
     }
     sctx.strokeStyle = c.divider;
     sctx.strokeRect(left + 0.5, top + 0.5, pw - 1, ph - 1);
-    sctx.textAlign = "center";
-    sctx.textBaseline = "top";
-    sctx.fillText("photon energy E  [keV]", left + pw / 2, top + ph + 20);
-    sctx.save();
-    sctx.translate(11, top + ph / 2);
-    sctx.rotate(-Math.PI / 2);
-    sctx.textBaseline = "middle";
-    sctx.fillText("νL_ν = 4πD² νF_ν  [erg s⁻¹]", 0, 0);
-    sctx.restore();
+    specLabels.tex("xtitle", "\\text{photon energy } E\\ \\ [\\mathrm{keV}]", left + pw / 2, top + ph + 21, { ax: 0.5, ay: 0 });
+    specLabels.tex("ytitle", "\\nu L_\\nu = 4\\pi D^2\\,\\nu F_\\nu\\ \\ [\\mathrm{erg\\,s^{-1}}]", 11, top + ph / 2, { rotate: -90 });
 
     // selected energy
     const Esel = Math.pow(10, state.logE);
     if (Esel < sp.E[0] || Esel > sp.E[sp.E.length - 1]) {
-      sctx.fillStyle = c.text;
-      sctx.textBaseline = "top";
-      sctx.textAlign = Esel < sp.E[0] ? "left" : "right";
-      sctx.fillText(`${Esel < sp.E[0] ? "◀" : ""} E = ${fmtE(Esel)} ${Esel < sp.E[0] ? "" : "▶"}`, Esel < sp.E[0] ? left + 6 : left + pw - 6, top + 6);
+      const below = Esel < sp.E[0];
+      specLabels.tex(
+        "esel",
+        below ? `\\blacktriangleleft\\ E = ${fmtETex(Esel)}` : `E = ${fmtETex(Esel)}\\ \\blacktriangleright`,
+        below ? left + 6 : left + pw - 6,
+        top + 6,
+        { ax: below ? 0 : 1, ay: 0 },
+      );
     } else {
       sctx.strokeStyle = c.text;
       sctx.setLineDash([2, 3]);
@@ -566,14 +977,12 @@
     line(sp.rel, c.accent, []);
 
     // legend (always present for two series), above the plot
-    sctx.textBaseline = "middle";
-    sctx.textAlign = "left";
     let lx = left;
     let ly = 14;
-    for (const [label, colour, dash] of [
+    [
       [LEGEND[0], c.accent, []],
       [LEGEND[1], c.text, [6, 4]],
-    ]) {
+    ].forEach(([label, colour, dash], k) => {
       sctx.strokeStyle = colour;
       sctx.lineWidth = 2;
       sctx.setLineDash(dash);
@@ -582,11 +991,10 @@
       sctx.lineTo(lx + 22, ly);
       sctx.stroke();
       sctx.setLineDash([]);
-      sctx.fillStyle = c.ink;
-      sctx.fillText(label, lx + 28, ly);
-      if (rows === 1) lx += 28 + sctx.measureText(label).width + 18;
+      specLabels.tex(`leg${k}`, label, lx + 28, ly, { ax: 0, ay: 0.5, cls: "ink" });
+      if (rows === 1) lx += 28 + texWidth(sctx, label) + 18;
       else ly += 16;
-    }
+    });
 
     // hover crosshair
     if (hoverX !== undefined && hoverX >= left && hoverX <= left + pw) {
@@ -609,7 +1017,8 @@
       }
       showTip(
         $("disk-spectrum-tip"),
-        `E = ${fmtE(sp.E[k])}<br><span class="tip-swatch solid"></span>ipole: ${sci(sp.rel[k], 3)} erg s⁻¹<br><span class="tip-swatch dashed"></span>flat: ${sci(sp.cls[k], 3)} erg s⁻¹`,
+        `\\(E = ${fmtETex(sp.E[k])}\\)<br><span class="tip-swatch solid"></span>ipole: \\(\\nu L_\\nu = ${sciTex(sp.rel[k], 3)}\\ \\mathrm{erg\\,s^{-1}}\\)` +
+          `<br><span class="tip-swatch dashed"></span>flat: \\(\\nu L_\\nu = ${sciTex(sp.cls[k], 3)}\\ \\mathrm{erg\\,s^{-1}}\\)`,
         X(sp.E[k]),
         Math.min(Y(sp.rel[k]), Y(sp.cls[k])),
         W,
@@ -617,10 +1026,11 @@
     } else {
       hideTip($("disk-spectrum-tip"));
     }
+    specLabels.end();
   }
 
   function showTip(tip, html, x, y, W) {
-    tip.innerHTML = html;
+    TT.html(tip, html);
     tip.hidden = false;
     const tw = tip.offsetWidth;
     tip.style.left = `${Math.min(Math.max(4, x + 12), W - tw - 4)}px`;
@@ -632,11 +1042,7 @@
 
   // ------------------------------------------------------------ readouts
 
-  function fmtE(e) {
-    if (e >= 1) return `${+e.toPrecision(3)} keV`;
-    if (e >= 1e-3) return `${+(e * 1e3).toPrecision(3)} eV`;
-    return `${+(e * 1e6).toPrecision(3)} meV`;
-  }
+  const setStatus = (html) => TT.html($("disk-status"), html);
 
   function updateReadouts() {
     const d = derived;
@@ -644,10 +1050,13 @@
     const eta = 1 - iscoEnergy(d.a);
     const L = eta * sc.Mdot * CL * CL;
     $("disk-rplus").textContent = horizon(d.a).toFixed(3);
+    $("disk-rph").textContent = photonOrbit(d.a, 1).toFixed(3);
     $("disk-risco").textContent = d.risco.toFixed(3);
+    $("disk-rsh").textContent = shadow().mean.toFixed(3);
     $("disk-eta").textContent = eta.toFixed(3);
     $("disk-mdot").textContent = sci((sc.Mdot * YEAR) / MSUN, 3);
-    $("disk-lum").textContent = `${sci(L, 3)} (${sci(L / sc.LEdd, 2)} L_Edd)`;
+    $("disk-lum").textContent = sci(L, 3);
+    $("disk-lum-edd").textContent = sci(L / sc.LEdd, 2);
     $("disk-tmax").textContent = `${sci(d.Tpeak, 3)} at ${d.rpeak.toFixed(2)}`;
     $("disk-ktc").textContent = fmtE((KBOL * state.fcol * d.Tpeak) / KEV);
     $("disk-grange").textContent = `${d.gmin.toFixed(2)} – ${d.gmax.toFixed(2)}`;
@@ -655,9 +1064,11 @@
     $("disk-mdot-label").textContent = sci(Math.pow(10, state.logMdot), 3);
     $("disk-E-label").textContent = fmtE(Math.pow(10, state.logE));
     const peak = d.spectrum.E[d.spectrum.rel.indexOf(Math.max(...d.spectrum.rel))];
-    $("disk-status").textContent =
-      `ipole map a* = ${d.a}, i = ${index.incls[state.ii]}°: disk from the ISCO (${d.risco.toFixed(2)} GM/c²) to ${index.r_out} GM/c², ` +
-      `redshift g from ${d.gmin.toFixed(2)} to ${d.gmax.toFixed(2)}; the spectrum peaks at ${fmtE(peak)}. Hover the image or the spectrum to read values.`;
+    setStatus(
+      `ipole map \\(a_* = ${d.a}\\), \\(i = ${index.incls[state.ii]}^\\circ\\): disk from the ISCO (\\(r = ${d.risco.toFixed(2)}\\,${UNIT_GM}\\)) ` +
+        `to \\(r = ${index.r_out}\\,${UNIT_GM}\\), redshift \\(${d.gmin.toFixed(2)} \\le g \\le ${d.gmax.toFixed(2)}\\); ` +
+        `the spectrum peaks at \\(E = ${fmtETex(peak)}\\). Hover the image${moreOpen ? " or the spectrum" : ""} to read values.`,
+    );
   }
 
   // ------------------------------------------------------------ UI
@@ -674,7 +1085,7 @@
       if (got !== "ok") {
         derived = null;
         drawImage(got);
-        drawSpectrum();
+        if (moreOpen) drawSpectrum();
         return;
       }
       if (physicsDirty) {
@@ -682,9 +1093,9 @@
         physicsDirty = false;
       }
       drawImage();
-      drawSpectrum();
+      if (moreOpen) drawSpectrum();
       updateReadouts();
-      drawn = `${mapsKey}|${JSON.stringify(state)}`;
+      drawn = `${mapsKey}|${moreOpen}|${JSON.stringify(state)}`;
     });
   }
   let drawn = ""; // what the last complete redraw showed (for tests)
@@ -743,11 +1154,11 @@
     if (!file) {
       maps = null;
       mapsKey = null;
-      const msg = `The ipole map for a* = ${index.spins[state.ai]}, i = ${index.incls[state.ii]}° has not been rendered.`;
-      $("disk-status").textContent = msg;
+      const msg = `The ipole map for \\(a_* = ${index.spins[state.ai]}\\), \\(i = ${index.incls[state.ii]}^\\circ\\) has not been rendered.`;
+      setStatus(msg);
       return msg;
     }
-    if (!cache.has(file)) $("disk-status").textContent = "Loading the ipole map…";
+    if (!cache.has(file)) setStatus("Loading the ipole map…");
     try {
       const m = await loadFile(file);
       if (currentKey() !== key) return "stale";
@@ -760,7 +1171,7 @@
       maps = null;
       mapsKey = null;
       const msg = `Could not load the ipole map (${error.message}).`;
-      $("disk-status").textContent = msg;
+      setStatus(msg);
       return msg;
     }
   }
@@ -791,8 +1202,10 @@
   const nearestIndex = (list, v) => list.reduce((best, x, k) => (Math.abs(x - v) < Math.abs(list[best] - v) ? k : best), 0);
   const sig = (x, n) => String(+x.toPrecision(n));
 
-  function segmented(groupId, key, physics) {
-    const buttons = root.querySelectorAll(`#${groupId} button`);
+  // Button groups for one state key (the "show" buttons are split between the panel and the
+  // collapsible part, so a key may have buttons in several groups: [data-seg="key"]).
+  function segmented(key, physics) {
+    const buttons = root.querySelectorAll(`[data-seg="${key}"] button`);
     const select = (value) => {
       state[key] = isNaN(+value) ? value : +value;
       buttons.forEach((b) => {
@@ -800,7 +1213,7 @@
         b.classList.toggle("active", on);
         b.setAttribute("aria-pressed", String(on));
       });
-      if (key === "show") root.querySelector("#disk-scale").hidden = !(value === "inu" || value === "bol");
+      if (key === "show") root.querySelector('[data-seg="scale"]').hidden = !(value === "inu" || value === "bol");
       if (physics) touchPhysics();
       else redraw();
     };
@@ -823,14 +1236,14 @@
     const k = j * N + i;
     const al = ((i + 0.5) / N - 0.5) * index.fov;
     const be = (0.5 - (j + 0.5) / N) * index.fov;
-    let html = `α = ${al.toFixed(1)}, β = ${be.toFixed(1)} GM/c²<br>`;
+    let html = `\\(\\alpha = ${al.toFixed(1)},\\ \\beta = ${be.toFixed(1)}\\ \\ [${UNIT_GM}]\\)<br>`;
     if (!(derived.Tobs[k] > 0)) {
       html += "no disk emission on this ray";
     } else {
       const nu = (Math.pow(10, state.logE) * KEV) / HPL;
       html +=
-        `emitted at r = ${maps.r[k].toFixed(2)} GM/c²<br>g = ${maps.g[k].toFixed(3)}, cos θ_em = ${maps.mu[k].toFixed(2)}<br>` +
-        `I_ν = ${sci(derived.wt[k] * planck(nu, derived.Tobs[k]), 3)} erg s⁻¹ cm⁻² Hz⁻¹ sr⁻¹`;
+        `emitted at \\(r = ${maps.r[k].toFixed(2)}\\,${UNIT_GM}\\)<br>\\(g = ${maps.g[k].toFixed(3)},\\ \\cos\\theta_{\\rm em} = ${maps.mu[k].toFixed(2)}\\)<br>` +
+        `\\(I_\\nu = ${sciTex(derived.wt[k] * planck(nu, derived.Tobs[k]), 3)}\\ \\mathrm{erg\\,s^{-1}\\,cm^{-2}\\,Hz^{-1}\\,sr^{-1}}\\)`;
     }
     showTip(tip, html, x, y, rect.width);
   });
@@ -842,23 +1255,36 @@
   });
   specCanvas.addEventListener("mouseleave", () => drawSpectrum());
 
+  // The collapsible part: spectrum, more settings and readouts (collapsed at first).
+  function setMore(open) {
+    moreOpen = open;
+    const more = $("disk-more");
+    const toggle = $("disk-more-toggle");
+    more.classList.toggle("open", open);
+    if (open) more.removeAttribute("inert");
+    else more.setAttribute("inert", "");
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) redraw();
+  }
+
   async function init() {
     try {
       const res = await fetch(`${DATA}index.json`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       index = await res.json();
     } catch (error) {
-      $("disk-status").textContent = `Could not load the ipole maps (${error.message}).`;
+      setStatus(`Could not load the ipole maps (${error.message}).`);
       return;
     }
     if (!("DecompressionStream" in window)) {
-      $("disk-status").textContent = "This browser cannot unpack the ipole maps (it lacks DecompressionStream); please use a recent browser.";
+      setStatus("This browser cannot unpack the ipole maps (it lacks DecompressionStream); please use a recent browser.");
       return;
     }
     $("disk-ai").max = index.spins.length - 1;
     $("disk-ii").max = index.incls.length - 1;
-    state.ai = index.spins.indexOf(index.default.a);
-    state.ii = index.incls.indexOf(index.default.i);
+    const pick = (list, v, fallback) => (list.indexOf(v) >= 0 ? list.indexOf(v) : Math.max(0, list.indexOf(fallback)));
+    state.ai = pick(index.spins, VIEW.a, index.default.a);
+    state.ii = pick(index.incls, VIEW.i, index.default.i);
 
     bind("ai", { toBox: (k) => index.spins[k].toFixed(3), fromBox: (s) => nearestIndex(index.spins, parseFloat(s)) })(state.ai, null);
     bind("ii", { toBox: (k) => String(index.incls[k]), fromBox: (s) => nearestIndex(index.incls, parseFloat(s)) })(state.ii, null);
@@ -870,9 +1296,9 @@
     setMdot(state.logMdot, null);
     setE(state.logE, null);
 
-    segmented("disk-show", "show", false)(state.show);
-    segmented("disk-scale", "scale", false)(state.scale);
-    segmented("disk-limb", "limb", true)(state.limb);
+    segmented("show", false)(state.show);
+    segmented("scale", false)(state.scale);
+    segmented("limb", true)(state.limb);
 
     root.querySelectorAll("[data-disk-preset]").forEach((btn) =>
       btn.addEventListener("click", () => {
@@ -892,9 +1318,27 @@
       }),
     );
 
+    root.querySelectorAll("[data-overlay]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.overlay;
+        state.ov[k] = !state.ov[k];
+        btn.classList.toggle("active", state.ov[k]);
+        btn.setAttribute("aria-pressed", String(state.ov[k]));
+        redraw();
+      }),
+    );
+
+    $("disk-more-toggle").addEventListener("click", () => setMore(!moreOpen));
+    setMore(false);
+
     document.addEventListener("themechange", redraw);
-    if (window.ResizeObserver) new ResizeObserver(redraw).observe(imgCanvas);
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(redraw);
+      ro.observe(imgCanvas);
+      ro.observe(specCanvas);
+    }
     window.addEventListener("resize", redraw);
+    TT.onReady(redraw); // MathJax has loaded: LaTeX labels and status
     touchPhysics();
   }
 
@@ -903,7 +1347,8 @@
   // Exposed for checking numbers from the browser console.
   window.Disk = {
     state, iscoRadius, iscoEnergy, krolikc, temperature, scales, planck, pixelValue,
+    horizon, photonOrbit, crossings, crossX, criticalCurve, contour, carlsonRF, setMore,
     get derived() { return derived; }, get maps() { return maps; }, get index() { return index; },
-    get drawn() { return drawn; }, get key() { return mapsKey; },
+    get drawn() { return drawn; }, get key() { return mapsKey; }, get rings() { return traced.get(mapsKey) || null; },
   };
 })();

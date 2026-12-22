@@ -23,6 +23,9 @@
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   const $ = (id) => document.getElementById(id);
+  // Text on the canvas is LaTeX, laid over it by tex-labels.js.
+  const labels = window.TexText.layer($("kerr-labels"));
+  const m = (tex) => `\\(${tex}\\)`; // inline math in status messages
 
   const ZOOM_LEVELS = [4, 6, 8, 10, 12, 15, 20, 30, 50];
   const MAX_STEPS = 200000; // safety cap on Runge–Kutta steps per integration
@@ -515,6 +518,7 @@
       canvas.height = Math.round(size * dpr);
     }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    labels.begin();
     const c = colors();
     const half = ZOOM_LEVELS[state.zoom];
     const scale = size / 2 / half;
@@ -627,6 +631,7 @@
 
     drawSpinIndicator(c, a);
     drawScaleBar(c, scale, size, niceLength(half / 4));
+    labels.end();
     updateStatus(result);
   }
 
@@ -663,10 +668,8 @@
     ctx.fillStyle = c.text;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([]);
-    ctx.font = "12px Roboto, sans-serif";
-    ctx.textBaseline = "middle";
     if (a === 0) {
-      ctx.fillText("a = 0", x - rad, y);
+      labels.tex("spin", "a = 0", x - rad, y, { ax: 0, ay: 0.5 });
       return;
     }
     // Canvas angles grow clockwise on screen (y points down), so counter-clockwise motion means
@@ -690,7 +693,7 @@
     ctx.lineTo(ex - 2 * tx - 3.5 * nx, ey - 2 * ty - 3.5 * ny);
     ctx.closePath();
     ctx.fill();
-    ctx.fillText("spin", x + rad + 6, y);
+    labels.tex("spin", "\\text{spin}", x + rad + 6, y, { ax: 0, ay: 0.5 });
   }
 
   function drawScaleBar(c, scale, size, length) {
@@ -706,9 +709,7 @@
     ctx.lineTo(x0 + length * scale, y0);
     ctx.lineTo(x0 + length * scale, y0 - 4);
     ctx.stroke();
-    ctx.font = "12px Roboto, sans-serif";
-    ctx.textBaseline = "bottom";
-    ctx.fillText(`${length} M`, x0 + 4, y0 - 4);
+    labels.tex("scale", `${length}\\,M`, x0 + 4, y0 - 5, { ax: 0, ay: 1 });
   }
 
   // ------------------------------------------------------------ UI
@@ -728,56 +729,67 @@
     $("kerr-bc-retro").textContent = fmt(criticalImpact(a, -1));
   }
 
+  // 3e-13 -> "3\times10^{-13}", 1e-13 -> "10^{-13}"
+  function expTex(x) {
+    const [mant, e] = x.toExponential(0).split("e");
+    return mant === "1" ? `10^{${+e}}` : `${mant}\\times10^{${+e}}`;
+  }
+
   function updateStatus(result) {
     const who = state.mode === "null" ? "Photon" : "Particle";
+    const range = (lo, hi, d) => m(`${fmt(lo, d)}\\,M \\le r \\le ${fmt(hi, d)}\\,M`);
+    const at = (r, d) => m(`r = ${fmt(r, d)}\\,M`);
+    const withConstants = state.mode === "null" ? `with this ${m("b")}` : `with this ${m("E")} and ${m("L")}`;
     let msg;
     switch (result.fate) {
       case "captured":
-        msg = `${who} is captured: it reaches r₊ + 10⁻³ M, where the integration stops.`;
+        msg = `${who} is captured: it reaches ${m("r_+ + 10^{-3}M")}, where the integration stops.`;
         break;
       case "escaped":
-        msg = `${who} escapes to infinity; its direction of motion turns by ${fmt(result.deflection, 1)}° and the closest approach is r = ${fmt(result.rMin, 2)} M.`;
+        msg = `${who} escapes to infinity; its direction of motion turns by ${m(`${fmt(result.deflection, 1)}^\\circ`)} and the closest approach is ${at(result.rMin, 2)}.`;
         break;
       case "whirl":
         msg = result.turnCapped
-          ? `${who} is still orbiting, ${fmt(result.rMin, 3)} M ≤ r ≤ ${fmt(result.rMax, 3)} M, after ${MAX_TURNS} turns, where the drawing stops.` +
+          ? `${who} is still orbiting, ${range(result.rMin, result.rMax, 3)}, after ${MAX_TURNS} turns, where the drawing stops.` +
             (result.rPhoton !== null && result.rMax - result.rMin < 0.01 * result.rPhoton
-              ? ` This is the circular photon orbit r = ${fmt(result.rPhoton, 3)} M; it is unstable, so any perturbation makes the photon fall in or escape.`
+              ? ` This is the circular photon orbit ${at(result.rPhoton, 3)}; it is unstable, so any perturbation makes the photon fall in or escape.`
               : "")
-          : `${who} is still orbiting near r = ${fmt(result.rMin, 2)} M at the end of the Mino interval Mλ = ${fmt(result.minoLimit, 0)}.`;
+          : `${who} is still orbiting near ${at(result.rMin, 2)} at the end of the Mino interval ${m(`M\\lambda = ${fmt(result.minoLimit, 0)}`)}.`;
         break;
       case "bound":
         msg =
           result.rMax - result.rMin < 1e-3
-            ? `Circular orbit at r = ${fmt(result.rMin, 3)} M.`
-            : `Bound orbit, ${fmt(result.rMin, 2)} M ≤ r ≤ ${fmt(result.rMax, 2)} M` +
-              (result.advance !== null ? `; periapsis advance ${fmt(result.advance, 1)}° per radial period.` : ".");
+            ? `Circular orbit at ${at(result.rMin, 3)}.`
+            : `Bound orbit, ${range(result.rMin, result.rMax, 2)}` +
+              (result.advance !== null ? `; periapsis advance ${m(`${fmt(result.advance, 1)}^\\circ`)} per radial period.` : ".");
         break;
       case "notallowed": {
         const roots = result.roots || [];
-        msg = `R(r₀) < 0: ${state.mode === "null" ? "a photon with this b" : "a particle with this E and L"} cannot be at r₀ = ${fmt(state.r0, 2)} M.` +
-          (roots.length ? ` Turning points of R(r): ${roots.map((x) => fmt(x, 2)).join(", ")} M.` : "");
+        msg = `${m("R(r_0) < 0")}: ${state.mode === "null" ? "a photon" : "a particle"} ${withConstants} cannot be at ${m(`r_0 = ${fmt(state.r0, 2)}\\,M`)}.` +
+          (roots.length ? ` Turning points of ${m("R(r)")}: ${m(`${roots.map((x) => fmt(x, 2)).join(",\\ ")}\\,M`)}.` : "");
         break;
       }
       case "inside":
-        msg = "Choose r₀ outside the horizon (r₀ > r₊ + 10⁻³ M).";
+        msg = `Choose ${m("r_0")} outside the horizon (${m("r_0 > r_+ + 10^{-3}M")}).`;
         break;
       case "past":
-        msg = `No future-directed motion ${state.mode === "null" ? "for a photon with this b" : "with this E and L"} at r₀.`;
+        msg = `No future-directed motion ${state.mode === "null" ? `for a photon ${withConstants}` : withConstants} at ${m("r_0")}.`;
         break;
       default:
         msg = "No orbit.";
     }
     if (result.whirlTurns >= 1 && (result.fate === "captured" || result.fate === "escaped")) {
       const end = result.fate === "captured" ? "reaches the horizon" : "escapes to infinity";
-      msg = `${who} whirls ${fmt(result.whirlTurns, 1)} turns around the photon orbit r = ${fmt(result.rPhoton, 3)} M, then ${end}.`;
+      msg = `${who} whirls ${fmt(result.whirlTurns, 1)} turns around the photon orbit ${at(result.rPhoton, 3)}, then ${end}.`;
     }
-    if (Number.isFinite(result.tFinal)) msg += ` Coordinate time: t = ${fmt(state.t0, 2)} M → ${fmt(result.tFinal, 2)} M.`;
+    if (Number.isFinite(result.tFinal)) msg += ` Coordinate time: ${m(`t = ${fmt(state.t0, 2)}\\,M \\to ${fmt(result.tFinal, 2)}\\,M`)}.`;
     if (Number.isFinite(result.normError)) {
-      msg += ` Checks: mass shell g^μν p_μ p_ν = −μ² to ${result.normError.toExponential(0)} (relative), max|θ − π/2| = ${result.thetaDeviation ? result.thetaDeviation.toExponential(0) : "0"}.`;
+      msg +=
+        ` Checks: mass shell ${m("g^{\\mu\\nu}p_\\mu p_\\nu = -\\mu^2")} to ${m(result.normError ? expTex(result.normError) : "0")} (relative), ` +
+        `${m(`\\max|\\theta - \\pi/2| = ${result.thetaDeviation ? expTex(result.thetaDeviation) : "0"}`)}.`;
     }
-    $("kerr-status").textContent = msg;
-    canvas.setAttribute("aria-label", `Kerr black hole with a/M = ${fmt(state.a)}. ${msg}`);
+    window.TexText.html($("kerr-status"), msg);
+    canvas.setAttribute("aria-label", `Kerr black hole with a/M = ${fmt(state.a)}. ${window.TexText.plainHTML(msg)}`);
   }
 
 
@@ -878,6 +890,7 @@
   document.addEventListener("themechange", redraw);
   if (window.ResizeObserver) new ResizeObserver(redraw).observe(canvas);
   window.addEventListener("resize", redraw);
+  window.TexText.onReady(redraw); // MathJax has loaded: LaTeX labels and status
 
   updateTable();
   setMode(state.mode);

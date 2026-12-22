@@ -32,8 +32,9 @@ assets/
   js/latex-templates.js       starting documents of the editor (English, Portuguese, Unicode, CJK, Arabic, ...)
   js/equation-jet.js          "Equation of the Semester" in the jet colormap
   vendor/codemirror-5.65.18/  CodeMirror 5 (MIT), the editor component
+  js/tex-labels.js            LaTeX (MathJax) text for both widgets: canvas labels, status lines, tooltips
   js/kerr-geodesics.js        Kerr geodesic widget
-  js/accretion-disk.js        accretion-disk widget (ipole maps -> images and spectra)
+  js/accretion-disk.js        accretion-disk widget (ipole maps -> images and spectra; radii ray traced on the image)
   data/disk/                  ipole maps of the disk widget (index.json + one gzipped .dat per spin, inclination)
   img/                        profile photo, favicon, figures
   img/publication_preview/    thumbnails for publications
@@ -107,6 +108,17 @@ redshift g = ν_obs/ν_emit and the emission angle. `assets/js/accretion-disk.js
 emission formula on these maps, I_ν = g³ f⁻⁴ B_ν(ν/g, f T(r)) [× Chandrasekhar limb darkening], so mass,
 accretion rate, photon energy, colour correction and limb darkening are continuous controls. The spectrum
 is the sum over pixels, next to the same disk in flat space without relativistic effects.
+
+It opens at a* = 0.7, i = 85°, M = 3.16 M⊙, Ṁ = 0.2 Ṁ_Edd, f_col = 1, E = 1 keV. The spectrum, the
+readouts and the secondary controls (bolometric and radius views, colour correction, limb darkening,
+photon energy, presets) are in a part that slides open below the image ("spectrum and more settings"),
+closed at first. Four toggles draw radii on the image where the observer sees them: the shadow edge is
+the critical curve (Bardeen 1973); the prograde photon orbit, the ISCO and the outer horizon are
+equatorial circles, ray traced in the browser (exact θ integral with Carlson's R_F, radial motion in
+Mino time with a Dormand–Prince step; their direct image, plus the secondary one below the hole where
+the first crossing passes outside the disk). Against the ipole maps' own emission radius this ray tracer
+agrees to a median 0.05–0.3 % (99th percentile < 0.8 %) for spins 0–0.998 and inclinations 5°–85°.
+All text on both widgets' canvases is LaTeX, typeset by MathJax (`assets/js/tex-labels.js`).
 
 ```bash
 python3 tools/make_disk_maps.py run     # ipole runs -> ../disk_runs/ (outside the repo), skips existing ones
