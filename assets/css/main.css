@@ -321,7 +321,7 @@ html[data-theme="dark"] .bio-callout-icon {
 @media (max-width: 575.98px) {
   .album-box::before {
     width: 100%;
-    background-position: right -0.6rem bottom -2rem;
+    background-position: right -0.6rem bottom -2.9rem;
     background-size: auto 56%;
   }
 }
@@ -373,12 +373,56 @@ html[data-theme="dark"] .bio-callout-icon {
   gap: 0.7rem;
 }
 
+/* the song, the album and the artist, each smaller than the one before; the song in Yellowtail, a
+   1950s script like the "Welcome to" of the sign (Google Fonts, Apache License 2.0, self-hosted) */
+/* latin-ext */
+@font-face {
+  font-family: 'Yellowtail';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/vendor/yellowtail/yellowtail-latin-ext.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Yellowtail';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/assets/vendor/yellowtail/yellowtail-latin.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+.album-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
 .post article .album-box .album-meta p {
   margin: 0;
-  font-size: 0.95rem;
-  line-height: 1.4;
+  line-height: 1.25;
   color: #fff6ef;
   text-shadow: 0 1px 2px rgba(40, 10, 25, 0.5);
+}
+
+.post article .album-box .album-meta p.album-track {
+  font-family: "Yellowtail", "Brush Script MT", cursive;
+  font-size: 2.1rem;
+  line-height: 1.1;
+  color: #ffe2bf;
+  text-shadow: 0 2px 6px rgba(40, 10, 25, 0.55);
+}
+
+.post article .album-box .album-meta p.album-name {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.post article .album-box .album-meta p.album-artist {
+  font-size: 0.88rem;
+  opacity: 0.92;
 }
 
 .post article a.album-play {
