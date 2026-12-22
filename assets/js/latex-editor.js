@@ -743,8 +743,6 @@
           source.length <= INLINE_SOURCE_LIMIT ? `\n----- ${TEX_NAME} -----\n${source}` : "",
         ].filter(Boolean).join("\n\n");
 
-        const mailer = Boolean((window.MESSAGES || {}).endpoint);
-        if (!mailer) files.forEach((f) => download(f, f.name)); // to attach by hand in the e-mail program
         sendSay("Sending…", "busy");
         const result = await window.sendWebsiteMessage({
           name: fields.get("name"),
@@ -753,14 +751,11 @@
           message,
           files,
           honey: fields.get("website"),
-          mailtoNote: `(Please attach ${names}, which were just downloaded.)`,
         });
         if (result.ok && result.mode === "sent") {
           sendSay(`Sent! I received ${names}. Thank you${fields.get("email") ? ", I will answer you by e-mail" : ""}.`, "ok");
-        } else if (result.ok) {
-          sendSay(`${names} were downloaded and your e-mail program was opened: attach them to the e-mail and press Send.`, "ok");
         } else {
-          sendSay(`${result.error} Please try again, or download the PDF and write to ${(window.MESSAGES || {}).address}.`, "error");
+          sendSay(result.error, "error");
         }
       } finally {
         button.disabled = false;

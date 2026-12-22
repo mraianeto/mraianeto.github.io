@@ -28,7 +28,7 @@ assets/
   js/messages.js              contact form
   js/rich-editor.js           the message editor: formatting, colours, symbols, emojis, LaTeX equations (tensor
                               indices), code blocks, attachments up to 25 MB
-  js/messages-send.js         sends a message (and its files) to my e-mail: my mailer, or mailto: meanwhile
+  js/messages-send.js         sends a message (and its files) to my e-mail through my mailer, from the page
   js/messages-config.js       the address of my mailer (tools/messages-mailer.gs) and my e-mail
   js/latex-editor.js          the LaTeX editor (compile, preview, log, symbols, sending)
   js/latex-templates.js       starting documents of the editor (English, Portuguese, Unicode, CJK, Arabic, ...)
@@ -56,9 +56,9 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   `assets/js/messages-config.js` (`endpoint`): a Google Apps Script web app in my own Google account
   (`tools/messages-mailer.gs`) that e-mails each message to mraianeto@gmail.com, with `message.pdf` and
   `message.tex` attached, from my own account (no other service). Name and e-mail are optional (anonymous
-  messages). The set-up steps (5 minutes, once) are in the comment at the top of the script. While `endpoint`
-  is empty, the pages open the visitor's e-mail program (mailto:) instead, and the editor first downloads the
-  PDF and the source for them to attach.
+  messages). The set-up steps (5 minutes, once) are in the comment at the top of the script. The pages always
+  send by themselves and never open the visitor's e-mail program; while `endpoint` is empty, Send only says
+  that sending is not available yet, and the message stays on the page.
 - **Message editor** (`assets/js/rich-editor.js`, on /messages/): bold, italic, underline, strike-through,
   super/subscript, letter colour and highlight, headings, quotes, lists, links; palettes of symbols (Greek,
   ⊗ and the other math signs, arrows, index digits, ASCII, typography) and emojis; LaTeX equations (MathJax,
@@ -68,7 +68,7 @@ Bootstrap 4.6.2, MDB 4.20.0, Font Awesome 6.5.2, Academicons 1.9.4 and MathJax 3
   to 25 MB in all. The page sends the mailer a structured description of the message (never HTML), and the
   mailer writes the HTML e-mail from it, with each equation as an inline PNG (LaTeX source as alt text and
   listed at the end). This needs the mailer of December 2026 or later deployed (Deploy -> Manage deployments
-  -> New version); with `mailto:` the visitor's e-mail program receives the plain text, equations in LaTeX.
+  -> New version).
 - **Compiling:** the editor uses the public [LaTeX-on-HTTP](https://github.com/YtoTech/latex-on-http) service
   (`latex.ytotech.com`, TeX Live, pdfLaTeX / XeLaTeX / LuaLaTeX). It has a fair-use quota per IP (6 a minute,
   40 an hour, 150 a day; insisting after a refusal leads to a ban of up to a day), so the editor keeps below it
