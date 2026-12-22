@@ -24,7 +24,7 @@
     <link rel="icon" type="image/png" href="/assets/img/favicon.png">
     <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
     <!-- Styles -->
-    <link rel="stylesheet" href="/assets/css/main.css?v=20261246">
+    <link rel="stylesheet" href="/assets/css/main.css?v=20261247">
     <!-- Theme (must run before the page is painted) -->
     <script src="/assets/js/theme.js?v=20261125b"></script>
   </head>
@@ -156,6 +156,24 @@
               </table>
             </div>
           </div>
+
+          <!-- Album recommendation: the call-out's style (square corners, an icon), on the dusk sky of the
+               cover (main.css .album-box); the cover is in assets/img/album/ -->
+          <aside class="album-box" aria-labelledby="album-title">
+            <i class="fa-solid fa-compact-disc album-box-icon" aria-hidden="true"></i>
+            <div class="album-box-body">
+              <h3 class="album-title" id="album-title">Album recommendation</h3>
+              <div class="album-row">
+                <img class="album-cover" src="/assets/img/album/kyuss-welcome-to-sky-valley.jpg" width="150" height="150" loading="lazy"
+                     alt="Cover of Welcome to Sky Valley by Kyuss: the “Welcome to Sky Valley” road sign under a dusk sky">
+                <div class="album-meta">
+                  <p><strong>Welcome to Sky Valley</strong><br>Kyuss, 1994</p>
+                  <a class="album-play" href="https://www.youtube.com/watch?v=q8rvXl-la3w&amp;list=OLAK5uy_nMgsNlgSfIDPCDgL_FcmVTq8xGeQgSTfI&amp;index=10"
+                     target="_blank" rel="noopener noreferrer" aria-label="Play Welcome to Sky Valley by Kyuss on YouTube"><i class="fa-solid fa-play" aria-hidden="true"></i> Play</a>
+                </div>
+              </div>
+            </div>
+          </aside>
 
           <!-- Kerr geodesics (assets/js/kerr-geodesics.js) -->
           <h2 id="kerr-geodesics"><span class="plasma-title">Fun: Kerr Geodesics</span></h2>
